@@ -37,52 +37,52 @@
 
     <!-- Collapsible Inline Connection & Auth Drawer -->
     <section id="connDrawer" class="env-bar hidden">
-      <div class="env-field env-field-wide">
-        <label for="envBaseUrl">Instance ID or Base URL</label>
-        <input id="envBaseUrl" type="text" placeholder="mycompany or https://your-instance.fs.ocs.oraclecloud.com" autocomplete="off" />
+      <div class="env-field env-field-base">
+        <label for="envBaseUrl">Base URL</label>
+        <input id="envBaseUrl" type="text" placeholder="mycompany or https://instance.fs.ocs.oraclecloud.com" autocomplete="off" />
       </div>
 
-      <div class="env-field env-field-auth-mode">
-        <label>Auth</label>
-        <div class="segmented" role="group" aria-label="Authentication Mode">
-          <button id="authModeBasicBtn" class="seg-btn active" type="button" data-auth-mode="basic">Basic</button>
-          <button id="authModeBearerBtn" class="seg-btn" type="button" data-auth-mode="bearer">Bearer</button>
-        </div>
+      <div class="env-field env-field-auth">
+        <label for="authModeSelect">Auth</label>
+        <select id="authModeSelect" aria-label="Authentication Mode">
+          <option value="basic">Basic</option>
+          <option value="bearer">Bearer</option>
+        </select>
       </div>
 
       <div id="basicAuthFields" class="auth-group">
-        <div class="env-field">
+        <div class="env-field env-field-user">
           <label for="envUsername">Username</label>
-          <input id="envUsername" type="text" placeholder="user@company_instance" autocomplete="off" />
+          <input id="envUsername" type="text" placeholder="Username" autocomplete="off" />
         </div>
-        <div class="env-field">
+        <div class="env-field env-field-pass">
           <label for="envPassword">Password</label>
           <div class="password-wrap">
-            <input id="envPassword" type="password" placeholder="API key / password" autocomplete="off" />
-            <button id="togglePasswordBtn" class="btn btn-ghost btn-sm" type="button" title="Show/Hide Password">Show</button>
+            <input id="envPassword" type="password" placeholder="Password" autocomplete="off" />
+            <button id="togglePasswordBtn" class="btn btn-ghost" type="button" title="Show/Hide Password">Show</button>
           </div>
         </div>
       </div>
 
       <div id="bearerAuthFields" class="auth-group hidden">
-        <div class="env-field env-field-wide">
-          <label for="envBearerToken">Bearer Token</label>
+        <div class="env-field env-field-token">
+          <label for="envBearerToken">Token</label>
           <div class="password-wrap">
-            <input id="envBearerToken" type="password" placeholder="OAuth2 access token" autocomplete="off" />
-            <button id="toggleBearerBtn" class="btn btn-ghost btn-sm" type="button" title="Show/Hide Token">Show</button>
-            <button id="getTokenBtn" class="btn btn-secondary btn-sm" type="button">Get Token</button>
+            <input id="envBearerToken" type="password" placeholder="Paste Bearer token" autocomplete="off" />
+            <button id="toggleBearerBtn" class="btn btn-ghost" type="button" title="Show/Hide Token">Show</button>
+            <button id="getTokenBtn" class="btn btn-secondary" type="button">Get Token</button>
           </div>
         </div>
       </div>
 
       <div class="env-actions">
-        <button id="testConnBtn" class="btn btn-secondary btn-sm" type="button" title="GET /rest/ofscMetadata/v1/properties?limit=1">Test</button>
+        <button id="testConnBtn" class="btn btn-secondary" type="button" title="GET /rest/ofscMetadata/v1/properties?limit=1">Test</button>
         <span id="testConnStatus" class="conn-status hidden"></span>
         <label class="checkbox-label" title="Persist in localStorage instead of sessionStorage">
           <input id="rememberLocalChk" type="checkbox" />
-          Remember locally (<code>localStorage</code>)
+          Remember
         </label>
-        <button id="clearEnvBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        <button id="clearEnvBtn" class="btn btn-ghost" type="button">Clear</button>
       </div>
     </section>
 
@@ -128,10 +128,10 @@
         <div class="sidebar-search">
           <div class="search-row">
             <div class="search-input-wrap" style="flex:1;">
-              <input id="searchInput" type="search" placeholder="Search endpoints, paths, methods..." />
-              <kbd class="kbd-hint">⌘K</kbd>
+              <input id="searchInput" type="search" placeholder="Filter endpoints, paths, methods..." />
+              <kbd class="kbd-hint">/</kbd>
             </div>
-            <button id="newCustomBtn" class="btn btn-secondary btn-sm" type="button" title="New Custom Endpoint (Alt+N)">+ New</button>
+            <button id="newCustomBtn" class="btn btn-secondary" type="button" title="New Custom Endpoint (Alt+N)">+ New</button>
           </div>
           <div class="sidebar-meta">
             <div id="collectionStats" class="stats-line">Loading collection...</div>
@@ -188,7 +188,7 @@
             <button class="tab active" data-tab="pathParams" type="button">Path Params <span id="pathCount" class="count-pill">0</span></button>
             <button class="tab" data-tab="queryParams" type="button">Query Params <span id="queryCount" class="count-pill">0</span></button>
             <button class="tab" data-tab="headers" type="button">Headers <span id="headerCount" class="count-pill">0</span></button>
-            <button class="tab" data-tab="body" type="button">JSON Body</button>
+            <button class="tab" data-tab="body" type="button">Body</button>
             <button class="tab" data-tab="docs" type="button">Docs</button>
           </div>
 
@@ -233,7 +233,7 @@
             <div class="response-actions">
               <button id="toggleSplitBtn" class="btn btn-ghost btn-sm" type="button" title="Toggle Horizontal / Vertical Split">Split: Horizontal</button>
               <button id="copyResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
-              <button id="downloadResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Download JSON</button>
+              <button id="downloadResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
             </div>
           </div>
 

@@ -135,7 +135,7 @@
 
   function updateConnSummary() {
     const raw = (state.env.baseUrl || '').replace(/^https?:\/\//i, '');
-    const host = raw ? raw.split('/')[0] : 'Configure Connection';
+    const host = raw ? raw.split('/')[0] : 'Not configured';
     const mode = state.env.authMode === 'bearer' ? 'Bearer' : 'Basic';
     $('connSummaryText').textContent = `${host} · ${mode}`;
   }
@@ -188,8 +188,7 @@
 
   function setAuthMode(mode, persist = true) {
     state.env.authMode = mode === 'bearer' ? 'bearer' : 'basic';
-    $('authModeBasicBtn').classList.toggle('active', state.env.authMode === 'basic');
-    $('authModeBearerBtn').classList.toggle('active', state.env.authMode === 'bearer');
+    $('authModeSelect').value = state.env.authMode;
     $('basicAuthFields').classList.toggle('hidden', state.env.authMode !== 'basic');
     $('bearerAuthFields').classList.toggle('hidden', state.env.authMode !== 'bearer');
     if (persist) saveEnv();
@@ -287,7 +286,7 @@
       }
     };
     countReqs(state.collection.item);
-    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
+    $('collectionStats').textContent = `${state.requests.length + state.customItems.length} endpoints`;
     renderTree('');
     restoreFromHash();
   }
@@ -313,7 +312,7 @@
     };
     state.customItems.unshift(item);
     saveCustom();
-    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
+    $('collectionStats').textContent = `${state.requests.length + state.customItems.length} endpoints`;
     setSidebarView('collection');
     selectRequest(item, true);
     showToast('Created custom endpoint');
@@ -326,7 +325,7 @@
     cloned.name = `${sourceItem.name} (Copy)`;
     state.customItems.unshift(cloned);
     saveCustom();
-    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
+    $('collectionStats').textContent = `${state.requests.length + state.customItems.length} endpoints`;
     setSidebarView('collection');
     selectRequest(cloned, true);
     showToast('Cloned to Custom');
@@ -960,7 +959,7 @@
     if (!state.activeIsCustom) return;
     state.customItems = state.customItems.filter((c) => c._customId !== state.activeReq._customId);
     saveCustom();
-    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
+    $('collectionStats').textContent = `${state.requests.length + state.customItems.length} endpoints`;
     state.activeReq = null;
     state.activeIsCustom = false;
     $('sendBtn').disabled = true;
@@ -979,8 +978,7 @@
     $(id).addEventListener('change', () => saveEnv(false));
   });
 
-  $('authModeBasicBtn').onclick = () => setAuthMode('basic');
-  $('authModeBearerBtn').onclick = () => setAuthMode('bearer');
+  $('authModeSelect').onchange = (e) => setAuthMode(e.target.value);
 
   $('togglePasswordBtn').onclick = () => {
     const inp = $('envPassword');
