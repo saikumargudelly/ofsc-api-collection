@@ -41,7 +41,7 @@ jobs:
         if: steps.changelog.outputs.has_changelog == 'true'
         uses: softprops/action-gh-release@v3
         with:
-          name: "Oracle Field Service (OFSC) REST API Collection - ${{ github.ref_name }}"
+          name: "${{ github.ref_name }}"
           body_path: ${{ steps.changelog.outputs.body_path }}
           files: |
             ofsc.postman_collection.json
@@ -51,7 +51,7 @@ jobs:
         if: steps.changelog.outputs.has_changelog != 'true'
         uses: softprops/action-gh-release@v3
         with:
-          name: "Oracle Field Service (OFSC) REST API Collection - ${{ github.ref_name }}"
+          name: "${{ github.ref_name }}"
           generate_release_notes: true
           files: |
             ofsc.postman_collection.json
