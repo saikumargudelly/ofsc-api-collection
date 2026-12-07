@@ -11,26 +11,44 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Unified Header & Environment Bar -->
+    <!-- 48px Minimal Header -->
     <header class="topbar">
-      <div class="topbar-row">
-        <div class="topbar-left">
-          <h1 class="brand-title">OFSC API Workbench</h1>
-          <span id="versionBadge" class="badge badge-version">26D</span>
-          <span class="badge badge-privacy" title="Base URL, credentials, and proxy traffic never leave your machine.">
-            100% Local &amp; Client-Side
-          </span>
-        </div>
-        <div class="topbar-right">
-          <button id="settingsBtn" class="btn btn-ghost btn-sm" type="button" title="Proxy &amp; Storage Settings">Proxy Settings</button>
+      <div class="topbar-left">
+        <button id="toggleSidebarBtn" class="btn btn-ghost btn-sm" type="button" title="Toggle Sidebar ([)">
+          Sidebar <kbd class="kbd-hint">[</kbd>
+        </button>
+        <h1 class="brand-title">OFSC API Workbench</h1>
+        <span id="versionBadge" class="badge badge-version">26D</span>
+        <span class="badge badge-privacy" title="Base URL, credentials, and proxy traffic never leave your machine.">
+          100% Client-Side
+        </span>
+      </div>
+      <div class="topbar-right">
+        <button id="connSummaryBtn" class="conn-summary-btn" type="button" title="Toggle Connection &amp; Auth">
+          <span id="connStatusDot" class="status-dot"></span>
+          <span id="connSummaryText">Configure Connection</span>
+          <span class="chevron">▾</span>
+        </button>
+        <button id="settingsBtn" class="btn btn-ghost btn-sm" type="button" title="Proxy &amp; Storage Settings">Proxy</button>
+      </div>
+    </header>
+
+    <!-- Collapsible Inline Connection & Auth Drawer -->
+    <section id="connDrawer" class="env-bar">
+      <div class="env-field env-field-wide">
+        <label for="envBaseUrl">Instance ID or Base URL</label>
+        <input id="envBaseUrl" type="text" placeholder="mycompany or https://your-instance.fs.ocs.oraclecloud.com" autocomplete="off" />
+      </div>
+
+      <div class="env-field env-field-auth-mode">
+        <label>Auth</label>
+        <div class="segmented" role="group" aria-label="Authentication Mode">
+          <button id="authModeBasicBtn" class="seg-btn active" type="button" data-auth-mode="basic">Basic</button>
+          <button id="authModeBearerBtn" class="seg-btn" type="button" data-auth-mode="bearer">Bearer</button>
         </div>
       </div>
 
-      <div class="env-bar">
-        <div class="env-field env-field-wide">
-          <label for="envBaseUrl">Base URL</label>
-          <input id="envBaseUrl" type="url" placeholder="https://your-instance.ofsc.oracle.com" autocomplete="off" />
-        </div>
+      <div id="basicAuthFields" class="auth-group">
         <div class="env-field">
           <label for="envUsername">Username</label>
           <input id="envUsername" type="text" placeholder="user@company_instance" autocomplete="off" />
@@ -42,15 +60,29 @@
             <button id="togglePasswordBtn" class="btn btn-ghost btn-sm" type="button" title="Show/Hide Password">Show</button>
           </div>
         </div>
-        <div class="env-actions">
-          <label class="checkbox-label" title="Persist in localStorage instead of sessionStorage">
-            <input id="rememberLocalChk" type="checkbox" />
-            Remember locally (<code>localStorage</code>)
-          </label>
-          <button id="clearEnvBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+
+      <div id="bearerAuthFields" class="auth-group hidden">
+        <div class="env-field env-field-wide">
+          <label for="envBearerToken">Bearer Token</label>
+          <div class="password-wrap">
+            <input id="envBearerToken" type="password" placeholder="OAuth2 access token" autocomplete="off" />
+            <button id="toggleBearerBtn" class="btn btn-ghost btn-sm" type="button" title="Show/Hide Token">Show</button>
+            <button id="getTokenBtn" class="btn btn-secondary btn-sm" type="button">Get Token</button>
+          </div>
         </div>
       </div>
-    </header>
+
+      <div class="env-actions">
+        <button id="testConnBtn" class="btn btn-secondary btn-sm" type="button" title="GET /rest/ofscMetadata/v1/properties?limit=1">Test</button>
+        <span id="testConnStatus" class="conn-status hidden"></span>
+        <label class="checkbox-label" title="Persist in localStorage instead of sessionStorage">
+          <input id="rememberLocalChk" type="checkbox" />
+          Remember locally (<code>localStorage</code>)
+        </label>
+        <button id="clearEnvBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </section>
 
     <!-- Settings Popover -->
     <div id="settingsPopover" class="popover hidden" role="dialog" aria-label="Proxy Settings">
@@ -63,7 +95,7 @@
         <input id="proxyUrlInput" type="url" placeholder="http://localhost:8010/proxy" autocomplete="off" />
         <p class="help-text">
           Leave blank for direct browser calls. When set, outgoing requests rewrite
-          <code>&lt;Base URL&gt;</code> to <code>&lt;Local Proxy URL&gt;</code> while preserving path, query, body, and Basic Auth.
+          <code>&lt;Base URL&gt;</code> to <code>&lt;Local Proxy URL&gt;</code> while preserving path, query, body, and Authorization.
         </p>
         <div class="popover-actions">
           <button id="resetProxyBtn" class="btn btn-ghost btn-sm" type="button">Reset / Clear Proxy</button>
@@ -72,27 +104,54 @@
       </div>
     </div>
 
+    <!-- OAuth2 Get Token Popover -->
+    <div id="oauthPopover" class="popover hidden" role="dialog" aria-label="OAuth2 Token Generator">
+      <div class="popover-header">
+        <h3>Get OAuth2 Bearer Token</h3>
+        <button id="closeOauthBtn" class="btn-icon" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="popover-body">
+        <label for="oauthClientId">Client ID</label>
+        <input id="oauthClientId" type="text" placeholder="client_id" autocomplete="off" />
+        <label for="oauthClientSecret" style="margin-top:8px;display:block;">Client Secret</label>
+        <input id="oauthClientSecret" type="password" placeholder="client_secret" autocomplete="off" />
+        <p class="help-text">
+          Calls <code>POST /rest/oauthTokenService/v2/token</code> locally and stores the token in <code>sessionStorage</code>.
+        </p>
+        <div id="oauthStatus" class="help-text"></div>
+        <div class="popover-actions">
+          <button id="fetchTokenBtn" class="btn btn-primary btn-sm" type="button">Fetch Token</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Main 3-Pane Workspace -->
     <main class="workspace">
       <!-- Left Sidebar: Collection Explorer -->
-      <aside class="sidebar">
+      <aside id="sidebarPane" class="sidebar">
         <div class="sidebar-search">
-          <input id="searchInput" type="search" placeholder="Search endpoints, paths, methods..." />
+          <div class="search-input-wrap">
+            <input id="searchInput" type="search" placeholder="Search endpoints, paths, methods..." />
+            <kbd class="kbd-hint">⌘K</kbd>
+          </div>
           <div id="collectionStats" class="stats-line">Loading collection...</div>
         </div>
         <div id="collectionTree" class="tree-container"></div>
       </aside>
 
-      <!-- Center + Bottom Split -->
-      <section class="main-area">
+      <!-- 4px Draggable Sidebar Splitter -->
+      <div id="sidebarSplitter" class="splitter splitter-col" title="Drag to resize sidebar"></div>
+
+      <!-- Center + Response Split Area -->
+      <section id="mainArea" class="main-area split-vertical">
         <!-- Center Pane: Request Builder -->
-        <div class="request-pane">
+        <div id="requestPane" class="request-pane">
           <div class="request-bar">
             <span id="reqMethodBadge" class="method-badge method-GET">GET</span>
             <div id="reqUrlPreview" class="url-preview" title="Select an endpoint from the left sidebar">
               Select an endpoint from the collection...
             </div>
-            <button id="sendBtn" class="btn btn-primary" type="button" disabled>Send</button>
+            <button id="sendBtn" class="btn btn-primary" type="button" disabled>Send <kbd class="kbd-hint kbd-on-accent">⌘↵</kbd></button>
             <button id="codeBtn" class="btn btn-secondary" type="button" disabled>Code</button>
           </div>
 
@@ -130,46 +189,50 @@
               <textarea id="jsonBodyInput" class="code-editor" spellcheck="false" placeholder="{}"></textarea>
             </div>
           </div>
+
+          <!-- Smart CORS Error Banner -->
+          <div id="corsBanner" class="cors-banner hidden" role="alert">
+            <div class="cors-header">
+              <strong>Browser CORS Block Detected</strong>
+              <button id="closeCorsBtn" class="btn-icon" type="button" aria-label="Close">×</button>
+            </div>
+            <p class="cors-desc">
+              Direct browser <code>fetch()</code> was blocked by CORS policy. Choose one of the options below:
+            </p>
+            <div class="cors-options">
+              <div class="cors-option">
+                <div class="cors-option-title">1. Run a Local CORS Proxy (Zero-Install)</div>
+                <div class="cmd-row">
+                  <code id="npxCorsCmd">npx local-cors-proxy --proxyUrl https://your-instance.fs.ocs.oraclecloud.com --port 8010</code>
+                  <button id="copyNpxBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
+                </div>
+                <button id="setProxyRetryBtn" class="btn btn-primary btn-sm" type="button">
+                  Set Proxy to <code>http://localhost:8010/proxy</code> &amp; Retry
+                </button>
+              </div>
+              <div class="cors-option">
+                <div class="cors-option-title">2. Pod Whitelisting Note</div>
+                <p class="help-text">
+                  For permanent browser access, add this origin to <code>allowedCorsDomains</code> in OFSC (or <code>ORA_CORS_ORIGINS</code> for Fusion Cloud).
+                </p>
+              </div>
+              <div class="cors-option">
+                <div class="cors-option-title">3. Terminal Fallback</div>
+                <div class="cors-fallback-btns">
+                  <button id="openCurlFromCorsBtn" class="btn btn-secondary btn-sm" type="button">Copy / View cURL</button>
+                  <button id="openPythonFromCorsBtn" class="btn btn-secondary btn-sm" type="button">Copy / View Python</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Smart CORS Error Banner -->
-        <div id="corsBanner" class="cors-banner hidden" role="alert">
-          <div class="cors-header">
-            <strong>Browser CORS Block Detected</strong>
-            <button id="closeCorsBtn" class="btn-icon" type="button" aria-label="Close">×</button>
-          </div>
-          <p class="cors-desc">
-            Direct browser <code>fetch()</code> was blocked by CORS policy. Choose one of the options below:
-          </p>
-          <div class="cors-options">
-            <div class="cors-option">
-              <div class="cors-option-title">1. Run a Local CORS Proxy (Zero-Install)</div>
-              <div class="cmd-row">
-                <code id="npxCorsCmd">npx local-cors-proxy --proxyUrl https://your-instance.ofsc.oracle.com --port 8010</code>
-                <button id="copyNpxBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
-              </div>
-              <button id="setProxyRetryBtn" class="btn btn-primary btn-sm" type="button">
-                Set Proxy to <code>http://localhost:8010/proxy</code> &amp; Retry
-              </button>
-            </div>
-            <div class="cors-option">
-              <div class="cors-option-title">2. Pod Whitelisting Note</div>
-              <p class="help-text">
-                For permanent browser access, add this origin to <code>allowedCorsDomains</code> in OFSC (or <code>ORA_CORS_ORIGINS</code> for Fusion Cloud).
-              </p>
-            </div>
-            <div class="cors-option">
-              <div class="cors-option-title">3. Terminal Fallback</div>
-              <div class="cors-fallback-btns">
-                <button id="openCurlFromCorsBtn" class="btn btn-secondary btn-sm" type="button">Copy / View cURL</button>
-                <button id="openPythonFromCorsBtn" class="btn btn-secondary btn-sm" type="button">Copy / View Python</button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <!-- 4px Draggable Request/Response Splitter -->
+        <div id="paneSplitter" class="splitter splitter-row" title="Drag to resize panes"></div>
 
-        <!-- Bottom Pane: Response Viewer -->
-        <div class="response-pane">
+        <!-- Bottom/Right Pane: Response Viewer -->
+        <div id="responsePane" class="response-pane">
+          <div id="responseProgress" class="progress-hairline hidden"></div>
           <div class="response-bar">
             <span class="response-title">Response</span>
             <div id="responseMeta" class="response-meta hidden">
@@ -178,7 +241,9 @@
               <span id="resSize">0 KB</span>
             </div>
             <div class="response-actions">
+              <button id="toggleSplitBtn" class="btn btn-ghost btn-sm" type="button" title="Toggle Horizontal / Vertical Split">Split: Horizontal</button>
               <button id="copyResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
+              <button id="downloadResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Download JSON</button>
             </div>
           </div>
 
@@ -188,7 +253,7 @@
           </div>
 
           <div class="res-panels">
-            <pre id="resBodyOutput" class="code-output">Send a request to view the response.</pre>
+            <div id="resBodyOutput" class="code-output json-viewer">Send a request to view the response.</div>
             <div id="resHeadersOutput" class="res-headers hidden"></div>
           </div>
         </div>
@@ -214,6 +279,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Minimal Bottom-Right Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
