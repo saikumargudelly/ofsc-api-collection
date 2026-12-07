@@ -183,19 +183,53 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   border-color: var(--border-strong);
 }
 
-.password-wrap { display: flex; align-items: center; gap: 4px; position: relative; width: 100%; min-width: 0; }
-.pw-input-box { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
-.password-wrap input, .pw-input-box input { flex: 1; width: 100%; min-width: 0; padding-right: 28px; }
+.password-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.password-wrap:focus-within,
+.pw-input-box:focus-within {
+  border-color: var(--border-strong);
+}
+.pw-input-box {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.env-field-token .password-wrap {
+  border: none;
+  background: transparent;
+  gap: 4px;
+}
+.password-wrap input,
+.pw-input-box input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 4px 0 8px !important;
+}
 .pw-eye-icon {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
   color: var(--text-muted);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0 7px 0 4px;
+  flex-shrink: 0;
   line-height: 0;
 }
 .pw-eye-icon:hover { color: var(--text); }
@@ -856,10 +890,10 @@ select {
   overflow-x: auto;
 }
 .env-field-base { width: 240px; min-width: 200px; flex-shrink: 0; }
-.env-field-auth { width: 92px; flex-shrink: 0; }
-.env-field-user { width: 136px; flex-shrink: 0; }
-.env-field-pass { width: 146px; flex-shrink: 0; }
-.env-field-token { width: 250px; flex-shrink: 0; }
+.env-field-auth { width: 92px; min-width: 0; flex-shrink: 0; }
+.env-field-user { width: 136px; min-width: 0; flex-shrink: 0; }
+.env-field-pass { width: 146px; min-width: 0; flex-shrink: 0; }
+.env-field-token { width: 250px; min-width: 0; flex-shrink: 0; }
 .sidebar-seg { height: 28px; }
 .sidebar-seg .seg-btn { font-size: 12px; padding: 0 8px; }
 .tab, .res-tab, .code-tab { font-size: 12px; }
