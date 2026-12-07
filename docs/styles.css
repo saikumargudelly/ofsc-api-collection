@@ -92,6 +92,12 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   font-family: var(--font-mono);
   font-size: 11px;
   cursor: pointer;
+  max-width: 260px;
+}
+#connSummaryText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .conn-summary-btn:hover { border-color: var(--border-strong); background: var(--surface-hover); }
 .status-dot {
@@ -304,7 +310,7 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
 /* Left Sidebar */
 .sidebar {
   width: 310px;
-  min-width: 240px;
+  min-width: 0;
   border-right: 1px solid var(--border);
   background: var(--surface);
   display: flex;
@@ -896,8 +902,14 @@ select {
 .auth-seg { height: 28px; display: inline-flex; align-items: stretch; }
 .auth-seg .seg-btn { font-size: 12px; padding: 0 10px; height: 100%; }
 
-@media (max-width: 960px) {
+@media (max-width: 900px) {
   .privacy-badge { display: none; }
+  .main-area.split-horizontal { flex-direction: column; }
+  .main-area.split-horizontal .request-pane {
+    width: 100% !important;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
 }
 .env-field-user { flex: 1; min-width: 150px; width: auto; }
 .env-field-pass { flex: 1; min-width: 160px; width: auto; }
