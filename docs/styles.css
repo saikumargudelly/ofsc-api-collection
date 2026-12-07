@@ -69,7 +69,8 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
 .topbar-left, .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .privacy-badge {
@@ -422,6 +423,7 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   padding: 0;
   border-bottom: 1px solid var(--border);
   min-height: 180px;
+  min-width: 0;
 }
 
 .request-bar {
@@ -904,6 +906,7 @@ select {
 
 @media (max-width: 900px) {
   .privacy-badge { display: none; }
+  .conn-summary-btn { max-width: 150px; }
   .main-area.split-horizontal { flex-direction: column; }
   .main-area.split-horizontal .request-pane {
     width: 100% !important;
