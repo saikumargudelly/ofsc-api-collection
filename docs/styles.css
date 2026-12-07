@@ -183,25 +183,22 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   border-color: var(--border-strong);
 }
 
-.password-wrap { display: flex; align-items: center; gap: 4px; position: relative; }
-.pw-input-box { position: relative; flex: 1; display: flex; align-items: center; }
-.password-wrap input, .pw-input-box input { flex: 1; width: 100%; padding-right: 28px; }
-.pw-eye-btn {
+.password-wrap { display: flex; align-items: center; gap: 4px; position: relative; width: 100%; min-width: 0; }
+.pw-input-box { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.password-wrap input, .pw-input-box input { flex: 1; width: 100%; min-width: 0; padding-right: 28px; }
+.pw-eye-icon {
   position: absolute;
-  right: 4px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  background: transparent;
-  border: none;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 2px 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 3px;
+  line-height: 0;
 }
-.pw-eye-btn:hover { color: var(--text); }
+.pw-eye-icon:hover { color: var(--text); }
 
 .env-actions {
   display: flex;
