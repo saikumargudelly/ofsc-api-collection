@@ -9,6 +9,15 @@ Production-aligned Postman collection providing 100% complete coverage (253 offi
 
 ---
 
+## Live API Workbench
+
+[![Open Live API Workbench](https://img.shields.io/badge/Open_Live-API_Workbench-3B82F6?style=for-the-badge)](https://saikumargudelly.github.io/ofsc-api-collection/)
+
+- **100% Local & Client-Side:** Your Base URL, credentials, and requests stay in your browser (`sessionStorage` by default, or optional `localStorage`).
+- **Direct vs. Local Proxy Mode:** Calls your OFSC instance directly via `fetch()`. If your browser blocks CORS, click **Set Proxy & Retry** in the inline banner after running `npx local-cors-proxy --proxyUrl <YOUR_BASE_URL> --port 8010`.
+
+---
+
 ## Downloads
 
 [![Download Collection](https://img.shields.io/badge/Download-Postman_Collection-FF6C37?style=for-the-badge&logo=postman&logoColor=white)](https://github.com/saikumargudelly/ofsc-api-collection/releases/latest/download/ofsc.postman_collection.json)

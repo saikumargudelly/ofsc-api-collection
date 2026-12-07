@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OFSC REST API Workbench</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-logo">⚡</span>
+        <h1 class="brand-title">OFSC API Workbench</h1>
+        <span id="versionBadge" class="badge badge-version">26D</span>
+        <span class="badge badge-privacy" title="Base URL, credentials, and proxy traffic never leave your machine.">
+          🔒 100% Local &amp; Client-Side: Base URL, credentials, and proxy traffic never leave your machine.
+        </span>
+      </div>
+      <div class="topbar-right">
+        <button id="settingsBtn" class="btn btn-ghost" title="Proxy &amp; Storage Settings">⚙️ Settings</button>
+      </div>
+    </header>
+
+    <!-- Compact Environment Bar -->
+    <section class="env-bar">
+      <div class="env-field env-field-wide">
+        <label for="envBaseUrl">Base URL</label>
+        <input id="envBaseUrl" type="url" placeholder="https://your-instance.ofsc.oracle.com" autocomplete="off" />
+      </div>
+      <div class="env-field">
+        <label for="envUsername">Username</label>
+        <input id="envUsername" type="text" placeholder="user@company_instance" autocomplete="off" />
+      </div>
+      <div class="env-field">
+        <label for="envPassword">Password</label>
+        <div class="password-wrap">
+          <input id="envPassword" type="password" placeholder="API key / password" autocomplete="off" />
+          <button id="togglePasswordBtn" class="btn-icon" type="button" title="Show/Hide Password">👁</button>
+        </div>
+      </div>
+      <div class="env-actions">
+        <label class="checkbox-label" title="Persist in localStorage instead of sessionStorage">
+          <input id="rememberLocalChk" type="checkbox" />
+          Remember locally (<code>localStorage</code>)
+        </label>
+        <button id="clearEnvBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </section>
+
+    <!-- Settings Popover -->
+    <div id="settingsPopover" class="popover hidden" role="dialog" aria-label="Proxy Settings">
+      <div class="popover-header">
+        <h3>Proxy Configuration</h3>
+        <button id="closeSettingsBtn" class="btn-icon" type="button">✕</button>
+      </div>
+      <div class="popover-body">
+        <label for="proxyUrlInput">Local CORS Proxy URL (optional)</label>
+        <input id="proxyUrlInput" type="url" placeholder="http://localhost:8010/proxy" autocomplete="off" />
+        <p class="help-text">
+          Leave blank for direct browser calls. When set, outgoing requests rewrite
+          <code>&lt;Base URL&gt;</code> to <code>&lt;Local Proxy URL&gt;</code> while preserving path, query, body, and Basic Auth.
+        </p>
+        <div class="popover-actions">
+          <button id="resetProxyBtn" class="btn btn-ghost btn-sm" type="button">Reset / Clear Proxy</button>
+          <button id="saveSettingsBtn" class="btn btn-primary btn-sm" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main 3-Pane Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Collection Explorer -->
+      <aside class="sidebar">
+        <div class="sidebar-search">
+          <input id="searchInput" type="search" placeholder="Search endpoints, paths, methods..." />
+          <div id="collectionStats" class="stats-line">Loading collection...</div>
+        </div>
+        <div id="collectionTree" class="tree-container"></div>
+      </aside>
+
+      <!-- Center + Bottom/Right Split -->
+      <section class="main-area">
+        <!-- Center Pane: Request Builder -->
+        <div class="request-pane">
+          <div class="request-bar">
+            <span id="reqMethodBadge" class="method-badge method-GET">GET</span>
+            <div id="reqUrlPreview" class="url-preview" title="Select an endpoint from the left sidebar">
+              Select an endpoint from the collection...
+            </div>
+            <button id="sendBtn" class="btn btn-primary" type="button" disabled>Send</button>
+            <button id="codeBtn" class="btn btn-secondary" type="button" disabled>&lt;/&gt; Code</button>
+          </div>
+
+          <div id="reqTitleBar" class="req-title-bar">
+            <span id="reqName">No endpoint selected</span>
+            <span id="proxyActiveBadge" class="badge badge-proxy hidden">Proxy Active</span>
+          </div>
+
+          <!-- Request Tabs -->
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="pathParams" type="button">Path Params <span id="pathCount" class="count-pill">0</span></button>
+            <button class="tab" data-tab="queryParams" type="button">Query Params <span id="queryCount" class="count-pill">0</span></button>
+            <button class="tab" data-tab="headers" type="button">Headers <span id="headerCount" class="count-pill">0</span></button>
+            <button class="tab" data-tab="body" type="button">JSON Body</button>
+          </div>
+
+          <div class="tab-panels">
+            <div id="panel-pathParams" class="tab-panel active">
+              <div id="pathParamsContainer" class="kv-table-wrap">
+                <p class="empty-hint">No path parameters detected.</p>
+              </div>
+            </div>
+            <div id="panel-queryParams" class="tab-panel">
+              <div id="queryParamsContainer" class="kv-table-wrap"></div>
+              <button id="addQueryBtn" class="btn btn-ghost btn-sm" type="button">+ Add Query Param</button>
+            </div>
+            <div id="panel-headers" class="tab-panel">
+              <div id="headersContainer" class="kv-table-wrap"></div>
+              <button id="addHeaderBtn" class="btn btn-ghost btn-sm" type="button">+ Add Header</button>
+            </div>
+            <div id="panel-body" class="tab-panel">
+              <div class="body-toolbar">
+                <button id="prettifyBtn" class="btn btn-ghost btn-sm" type="button">Prettify JSON</button>
+              </div>
+              <textarea id="jsonBodyInput" class="code-editor" spellcheck="false" placeholder="{}"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Smart CORS Error Banner -->
+        <div id="corsBanner" class="cors-banner hidden" role="alert">
+          <div class="cors-header">
+            <strong>⚠️ Browser CORS Block Detected</strong>
+            <button id="closeCorsBtn" class="btn-icon" type="button">✕</button>
+          </div>
+          <p class="cors-desc">
+            Direct browser <code>fetch()</code> was blocked by CORS policy. Choose one of the options below:
+          </p>
+          <div class="cors-options">
+            <div class="cors-option">
+              <div class="cors-option-title">1. Run a Local CORS Proxy (Zero-Install)</div>
+              <div class="cmd-row">
+                <code id="npxCorsCmd">npx local-cors-proxy --proxyUrl https://your-instance.ofsc.oracle.com --port 8010</code>
+                <button id="copyNpxBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
+              </div>
+              <button id="setProxyRetryBtn" class="btn btn-primary btn-sm" type="button">
+                Set Proxy to <code>http://localhost:8010/proxy</code> &amp; Retry
+              </button>
+            </div>
+            <div class="cors-option">
+              <div class="cors-option-title">2. Pod Whitelisting Note</div>
+              <p class="help-text">
+                For permanent browser access, add this origin to <code>allowedCorsDomains</code> in OFSC (or <code>ORA_CORS_ORIGINS</code> for Fusion Cloud).
+              </p>
+            </div>
+            <div class="cors-option">
+              <div class="cors-option-title">3. Terminal Fallback</div>
+              <div class="cors-fallback-btns">
+                <button id="openCurlFromCorsBtn" class="btn btn-secondary btn-sm" type="button">Copy / View cURL</button>
+                <button id="openPythonFromCorsBtn" class="btn btn-secondary btn-sm" type="button">Copy / View Python</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Pane: Response Viewer -->
+        <div class="response-pane">
+          <div class="response-bar">
+            <span class="response-title">Response</span>
+            <div id="responseMeta" class="response-meta hidden">
+              <span id="resStatusBadge" class="status-badge">200 OK</span>
+              <span id="resTime">0 ms</span>
+              <span id="resSize">0 KB</span>
+            </div>
+            <div class="response-actions">
+              <button id="copyResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button class="res-tab active" data-res-tab="resBody" type="button">Body</button>
+            <button class="res-tab" data-res-tab="resHeaders" type="button">Headers <span id="resHeaderCount" class="count-pill">0</span></button>
+          </div>
+
+          <div class="res-panels">
+            <pre id="resBodyOutput" class="code-output">Send a request to view the response.</pre>
+            <div id="resHeadersOutput" class="res-headers hidden"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Code Generator Modal -->
+  <div id="codeModal" class="modal hidden" role="dialog" aria-label="Code Snippet Generator">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Code Snippet</h3>
+        <button id="closeCodeModalBtn" class="btn-icon" type="button">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="code-tab active" data-lang="curl" type="button">cURL</button>
+        <button class="code-tab" data-lang="fetch" type="button">JavaScript (fetch)</button>
+        <button class="code-tab" data-lang="python" type="button">Python (requests)</button>
+      </div>
+      <pre id="codeSnippetOutput" class="code-output modal-code"></pre>
+      <div class="modal-footer">
+        <button id="copyCodeBtn" class="btn btn-primary btn-sm" type="button">Copy Snippet</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
