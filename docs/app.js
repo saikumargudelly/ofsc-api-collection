@@ -188,7 +188,8 @@
 
   function setAuthMode(mode, persist = true) {
     state.env.authMode = mode === 'bearer' ? 'bearer' : 'basic';
-    $('authModeSelect').value = state.env.authMode;
+    $('authModeBasicBtn').classList.toggle('active', state.env.authMode === 'basic');
+    $('authModeBearerBtn').classList.toggle('active', state.env.authMode === 'bearer');
     $('basicAuthFields').classList.toggle('hidden', state.env.authMode !== 'basic');
     $('bearerAuthFields').classList.toggle('hidden', state.env.authMode !== 'bearer');
     if (persist) saveEnv();
@@ -978,7 +979,8 @@
     $(id).addEventListener('change', () => saveEnv(false));
   });
 
-  $('authModeSelect').onchange = (e) => setAuthMode(e.target.value);
+  $('authModeBasicBtn').onclick = () => setAuthMode('basic');
+  $('authModeBearerBtn').onclick = () => setAuthMode('bearer');
 
   $('togglePasswordBtn').onclick = () => {
     const inp = $('envPassword');

@@ -890,7 +890,9 @@ select {
   overflow-x: auto;
 }
 .env-field-base { flex: 1.6; min-width: 240px; width: auto; }
-.env-field-auth { width: 92px; min-width: 0; flex-shrink: 0; }
+.env-field-auth { width: auto; min-width: 0; flex-shrink: 0; }
+.auth-seg { height: 28px; display: inline-flex; align-items: stretch; }
+.auth-seg .seg-btn { font-size: 12px; padding: 0 10px; height: 100%; }
 .env-field-user { flex: 1; min-width: 150px; width: auto; }
 .env-field-pass { flex: 1; min-width: 160px; width: auto; }
 .env-field-token { flex: 1.6; min-width: 240px; width: auto; }

@@ -43,11 +43,11 @@
       </div>
 
       <div class="env-field env-field-auth">
-        <label for="authModeSelect">Auth</label>
-        <select id="authModeSelect" aria-label="Authentication Mode">
-          <option value="basic">Basic</option>
-          <option value="bearer">Bearer</option>
-        </select>
+        <label>Auth</label>
+        <div class="segmented auth-seg" role="group" aria-label="Authentication Mode">
+          <button id="authModeBasicBtn" class="seg-btn active" type="button" data-auth-mode="basic">Basic</button>
+          <button id="authModeBearerBtn" class="seg-btn" type="button" data-auth-mode="bearer">Bearer</button>
+        </div>
       </div>
 
       <div id="basicAuthFields" class="auth-group">
