@@ -1,0 +1,90 @@
+name: Check Oracle OFSC Release
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine next OFSC version
+        id: version
+        run: |
+          LATEST_TAG=$(git tag -l 'v2[0-9][A-D]*' '2[0-9][A-D]*' --sort=-v:refname | head -n 1)
+          if [ -z "$LATEST_TAG" ]; then
+            LATEST_TAG="v26D"
+          fi
+          BASE="${LATEST_TAG#v}"
+          YEAR="${BASE:0:2}"
+          QUARTER="${BASE:2:1}"
+          case "$QUARTER" in
+            A) NEXT="${YEAR}B" ;;
+            B) NEXT="${YEAR}C" ;;
+            C) NEXT="${YEAR}D" ;;
+            D) NEXT="$((YEAR + 1))A" ;;
+            *) echo "Unexpected quarter: $QUARTER"; exit 1 ;;
+          esac
+          NEXT_LOWER=$(echo "$NEXT" | tr '[:upper:]' '[:lower:]')
+          echo "latest_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+          echo "next_version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "next_lower=$NEXT_LOWER" >> "$GITHUB_OUTPUT"
+          echo "readiness_url=https://docs.oracle.com/en/cloud/saas/readiness/service/${NEXT_LOWER}/fscv-${NEXT_LOWER}/" >> "$GITHUB_OUTPUT"
+          echo "toc_url=https://docs.oracle.com/en/cloud/saas/field-service/cxfsc/toc.json" >> "$GITHUB_OUTPUT"
+          echo "change_history_url=https://docs.oracle.com/en/cloud/saas/field-service/cxfsc/OFSC_Change_History.html" >> "$GITHUB_OUTPUT"
+
+      - name: Check Oracle Readiness and toc.json
+        id: check
+        run: |
+          READINESS_URL="${{ steps.version.outputs.readiness_url }}"
+          TOC_URL="${{ steps.version.outputs.toc_url }}"
+          READINESS_CODE=$(curl -sS -L -o /dev/null -w "%{http_code}" "$READINESS_URL" || true)
+          TOC_CODE=$(curl -sS -o toc.json -w "%{http_code}" "$TOC_URL" || true)
+          echo "readiness_code=$READINESS_CODE" >> "$GITHUB_OUTPUT"
+          echo "toc_code=$TOC_CODE" >> "$GITHUB_OUTPUT"
+          if [ "$READINESS_CODE" = "200" ] && [ "$TOC_CODE" = "200" ] && jq empty toc.json 2>/dev/null; then
+            echo "is_live=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_live=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create GitHub Issue if new release is live
+        if: steps.check.outputs.is_live == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NEXT_VERSION="${{ steps.version.outputs.next_version }}"
+          TITLE="New Oracle Field Service Release Detected: ${NEXT_VERSION}"
+          EXISTING=$(gh issue list --state all --search "\"${TITLE}\" in:title" --json title --jq ".[] | select(.title == \"${TITLE}\") | .title")
+          if [ -n "$EXISTING" ]; then
+            echo "Issue already exists: $TITLE"
+            exit 0
+          fi
+          gh issue create \
+            --title "$TITLE" \
+            --body "$(cat <<EOF
+          A new Oracle Field Service release (**${NEXT_VERSION}**) has been detected.
+
+          - **Quarterly Readiness URL:** ${{ steps.version.outputs.readiness_url }}
+          - **OFSC REST API \`toc.json\`:** ${{ steps.version.outputs.toc_url }}
+          - **OFSC API Change History:** ${{ steps.version.outputs.change_history_url }}
+          - **Previous Tag:** \`${{ steps.version.outputs.latest_tag }}\`
+
+          ### Release Checklist
+          - [ ] Scrape ${NEXT_VERSION} REST API documentation / Swagger spec
+          - [ ] Diff against previous baseline and generate \`CHANGELOG_${NEXT_VERSION}.md\`
+          - [ ] Review and update \`ofsc.postman_collection.json\`, \`ofsc.postman_environment.json\`, and \`README.md\`
+          - [ ] Validate all \`.json\` files with \`jq empty\`
+          - [ ] Tag and push \`v${NEXT_VERSION}\` to trigger automated release
+          EOF
+          )"
