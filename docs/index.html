@@ -39,6 +39,7 @@
 
     <!-- Collapsible Inline Connection & Auth Drawer -->
     <section id="connDrawer" class="env-bar hidden">
+      <form onsubmit="return false" style="display:contents">
       <div class="env-field env-field-base">
         <label for="envBaseUrl">Base URL</label>
         <input id="envBaseUrl" type="text" placeholder="mycompany or https://instance.fs.ocs.oraclecloud.com" autocomplete="off" />
@@ -92,6 +93,7 @@
         </label>
         <button id="clearEnvBtn" class="btn btn-ghost" type="button">Clear</button>
       </div>
+      </form>
     </section>
 
     <!-- Simplified Proxy Popover -->
@@ -109,6 +111,7 @@
         <button id="closeOauthBtn" class="btn-icon" type="button" aria-label="Close">×</button>
       </div>
       <div class="popover-body">
+        <form onsubmit="return false" style="display:contents">
         <label for="oauthClientId">Client ID</label>
         <input id="oauthClientId" type="text" placeholder="client_id" autocomplete="off" />
         <label for="oauthClientSecret" style="margin-top:8px;display:block;">Client Secret</label>
@@ -120,6 +123,7 @@
         <div class="popover-actions">
           <button id="fetchTokenBtn" class="btn btn-primary btn-sm" type="button">Fetch Token</button>
         </div>
+        </form>
       </div>
     </div>
 
