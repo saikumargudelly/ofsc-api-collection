@@ -127,16 +127,32 @@
 
     <!-- Main 3-Pane Workspace -->
     <main class="workspace">
-      <!-- Left Sidebar: Collection Explorer -->
+      <!-- Left Sidebar: Collection Explorer & History -->
       <aside id="sidebarPane" class="sidebar">
+        <div class="sidebar-tabs">
+          <div class="segmented sidebar-seg" role="tablist" aria-label="Sidebar View">
+            <button id="viewCollectionBtn" class="seg-btn active" type="button">Collection</button>
+            <button id="viewHistoryBtn" class="seg-btn" type="button">History <span id="historyCount" class="count-pill">0</span></button>
+          </div>
+        </div>
         <div class="sidebar-search">
-          <div class="search-input-wrap">
-            <input id="searchInput" type="search" placeholder="Search endpoints, paths, methods..." />
-            <kbd class="kbd-hint">⌘K</kbd>
+          <div class="search-row">
+            <div class="search-input-wrap" style="flex:1;">
+              <input id="searchInput" type="search" placeholder="Search endpoints, paths, methods..." />
+              <kbd class="kbd-hint">⌘K</kbd>
+            </div>
+            <button id="newCustomBtn" class="btn btn-secondary btn-sm" type="button" title="New Custom Endpoint (Alt+N)">+ New</button>
           </div>
           <div id="collectionStats" class="stats-line">Loading collection...</div>
         </div>
         <div id="collectionTree" class="tree-container"></div>
+        <div id="historyPanel" class="tree-container hidden">
+          <div id="historyList"></div>
+          <div class="history-footer">
+            <span class="help-text">Stored locally in browser storage (max 20 runs).</span>
+            <button id="clearHistoryBtn" class="btn btn-ghost btn-sm" type="button">Clear History</button>
+          </div>
+        </div>
       </aside>
 
       <!-- 4px Draggable Sidebar Splitter -->
@@ -148,16 +164,31 @@
         <div id="requestPane" class="request-pane">
           <div class="request-bar">
             <span id="reqMethodBadge" class="method-badge method-GET">GET</span>
+            <select id="customMethodSelect" class="method-select hidden" aria-label="HTTP Method">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PATCH">PATCH</option>
+              <option value="PUT">PUT</option>
+              <option value="DELETE">DELETE</option>
+            </select>
             <div id="reqUrlPreview" class="url-preview" title="Select an endpoint from the left sidebar">
               Select an endpoint from the collection...
             </div>
+            <input id="customUrlInput" class="custom-url-input hidden" type="text" placeholder="{{base_url}}/rest/..." spellcheck="false" />
             <button id="sendBtn" class="btn btn-primary" type="button" disabled>Send <kbd class="kbd-hint kbd-on-accent">⌘↵</kbd></button>
+            <button id="cloneBtn" class="btn btn-secondary" type="button" disabled title="Clone to Custom">Clone</button>
             <button id="codeBtn" class="btn btn-secondary" type="button" disabled>Code</button>
           </div>
 
           <div id="reqTitleBar" class="req-title-bar">
-            <span id="reqName">No endpoint selected</span>
-            <span id="proxyActiveBadge" class="badge badge-proxy hidden">Proxy Active</span>
+            <div class="req-title-left">
+              <span id="reqName">No endpoint selected</span>
+              <input id="customNameInput" class="custom-name-input hidden" type="text" placeholder="Endpoint name" />
+            </div>
+            <div class="req-title-right">
+              <button id="deleteCustomBtn" class="btn btn-ghost btn-sm hidden" type="button">Delete</button>
+              <span id="proxyActiveBadge" class="badge badge-proxy hidden">Proxy Active</span>
+            </div>
           </div>
 
           <!-- Request Tabs -->

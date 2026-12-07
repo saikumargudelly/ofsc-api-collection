@@ -1,10 +1,18 @@
 (() => {
   const STORAGE_KEY = 'ofsc_workbench_env_v1';
   const LAYOUT_KEY = 'ofsc_workbench_layout_v1';
+  const CUSTOM_KEY = 'ofsc_workbench_custom_v1';
+  const HISTORY_KEY = 'ofsc_workbench_history_v1';
+  const MAX_HISTORY = 20;
+
   const state = {
     collection: null,
     requests: [],
+    customItems: [],
+    history: [],
+    sidebarView: 'collection',
     activeReq: null,
+    activeIsCustom: false,
     env: {
       baseUrl: 'https://your-instance.fs.ocs.oraclecloud.com',
       authMode: 'basic',
@@ -200,7 +208,43 @@
     $('proxyActiveBadge').classList.toggle('hidden', !state.env.proxyUrl);
   }
 
+  function loadCustom() {
+    try {
+      state.customItems = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]');
+    } catch (_) {
+      state.customItems = [];
+    }
+  }
+
+  function saveCustom() {
+    localStorage.setItem(CUSTOM_KEY, JSON.stringify(state.customItems));
+  }
+
+  function loadHistory() {
+    try {
+      state.history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    } catch (_) {
+      state.history = [];
+    }
+    $('historyCount').textContent = state.history.length;
+  }
+
+  function saveHistoryEntry(entry) {
+    state.history.unshift(entry);
+    if (state.history.length > MAX_HISTORY) state.history = state.history.slice(0, MAX_HISTORY);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+    } catch (_) {
+      // Handle QuotaExceededError gracefully by trimming preview and oldest entries
+      state.history = state.history.slice(0, 10).map((h) => ({ ...h, responsePreview: (h.responsePreview || '').slice(0, 500) }));
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (__) {}
+    }
+    $('historyCount').textContent = state.history.length;
+    if (state.sidebarView === 'history') renderHistory($('searchInput').value);
+  }
+
   function getRequestId(item) {
+    if (item._customId) return `custom:${item._customId}`;
     const method = (item.request?.method || 'GET').toUpperCase();
     const rawUrl = typeof item.request?.url === 'string' ? item.request.url : (item.request?.url?.raw || '');
     return `${method}:${rawUrl.split('?')[0]}`;
@@ -238,7 +282,7 @@
       }
     };
     countReqs(state.collection.item);
-    $('collectionStats').textContent = `${state.requests.length} requests loaded`;
+    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
     renderTree('');
     restoreFromHash();
   }
@@ -247,14 +291,101 @@
     const hash = window.location.hash || '';
     if (!hash.startsWith('#endpoint=')) return;
     const target = decodeURIComponent(hash.slice('#endpoint='.length));
-    const match = state.requests.find((r) => getRequestId(r) === target);
+    const match = state.customItems.find((r) => getRequestId(r) === target) || state.requests.find((r) => getRequestId(r) === target);
     if (match) selectRequest(match, false);
+  }
+
+  function createNewCustom() {
+    const item = {
+      _customId: `c_${Date.now()}`,
+      name: 'Untitled Request',
+      request: {
+        method: 'GET',
+        header: [],
+        url: { raw: '{{base_url}}/' },
+        body: { mode: 'raw', raw: '' }
+      }
+    };
+    state.customItems.unshift(item);
+    saveCustom();
+    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
+    setSidebarView('collection');
+    selectRequest(item, true);
+    showToast('Created custom endpoint');
+  }
+
+  function cloneToCustom(sourceItem) {
+    if (!sourceItem) return;
+    const cloned = JSON.parse(JSON.stringify(sourceItem));
+    cloned._customId = `c_${Date.now()}`;
+    cloned.name = `${sourceItem.name} (Copy)`;
+    state.customItems.unshift(cloned);
+    saveCustom();
+    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
+    setSidebarView('collection');
+    selectRequest(cloned, true);
+    showToast('Cloned to Custom');
+  }
+
+  function exportCustomCollection() {
+    const exported = {
+      info: {
+        name: 'OFSC Custom Endpoints',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
+      },
+      item: state.customItems.map(({ _customId, ...rest }) => rest)
+    };
+    const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ofsc-custom.postman_collection.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Exported Custom collection');
   }
 
   function renderTree(filter) {
     const container = $('collectionTree');
     container.innerHTML = '';
     const q = filter.trim().toLowerCase();
+
+    // Pinned Custom Folder
+    if (state.customItems.length > 0) {
+      const folderWrap = document.createElement('div');
+      const headerRow = document.createElement('div');
+      headerRow.className = 'folder-header-row';
+      const header = document.createElement('div');
+      header.className = 'folder-header';
+      header.innerHTML = `<span>▾</span><span>Custom</span><span class="count-pill">${state.customItems.length}</span>`;
+      const exportBtn = document.createElement('button');
+      exportBtn.className = 'btn btn-ghost btn-sm';
+      exportBtn.textContent = 'Export';
+      exportBtn.title = 'Export Custom as Postman v2.1 JSON';
+      exportBtn.onclick = (e) => { e.stopPropagation(); exportCustomCollection(); };
+      headerRow.appendChild(header);
+      headerRow.appendChild(exportBtn);
+
+      const children = document.createElement('div');
+      children.className = 'folder-children';
+      header.onclick = () => {
+        children.classList.toggle('hidden');
+        header.firstChild.textContent = children.classList.contains('hidden') ? '▸' : '▾';
+      };
+
+      let anyCustom = false;
+      for (const item of state.customItems) {
+        const method = (item.request.method || 'GET').toUpperCase();
+        const rawUrl = typeof item.request.url === 'string' ? item.request.url : (item.request.url?.raw || '');
+        if (q && !`${item.name} ${method} ${rawUrl}`.toLowerCase().includes(q)) continue;
+        anyCustom = true;
+        children.appendChild(buildReqRow(item, true));
+      }
+      if (anyCustom || !q) {
+        folderWrap.appendChild(headerRow);
+        folderWrap.appendChild(children);
+        container.appendChild(folderWrap);
+      }
+    }
 
     const buildNode = (items, parentEl) => {
       let anyVisible = false;
@@ -283,11 +414,7 @@
           const rawUrl = typeof item.request.url === 'string' ? item.request.url : (item.request.url?.raw || '');
           const hay = `${item.name} ${method} ${rawUrl}`.toLowerCase();
           if (q && !hay.includes(q)) continue;
-          const row = document.createElement('div');
-          row.className = 'req-item' + (state.activeReq === item ? ' active' : '');
-          row.innerHTML = `<span class="method-badge method-${method}">${method}</span><span class="req-item-name">${escapeHtml(item.name)}</span>`;
-          row.onclick = () => selectRequest(item, true);
-          parentEl.appendChild(row);
+          parentEl.appendChild(buildReqRow(item, false));
           anyVisible = true;
         }
       }
@@ -297,27 +424,119 @@
     buildNode(state.collection?.item, container);
   }
 
-  function selectRequest(item, updateHash = true) {
-    state.activeReq = item;
-    if (updateHash) {
-      history.replaceState(null, '', `#endpoint=${encodeURIComponent(getRequestId(item))}`);
+  function buildReqRow(item, isCustom) {
+    const method = (item.request.method || 'GET').toUpperCase();
+    const wrap = document.createElement('div');
+    wrap.className = 'req-item-row';
+    const row = document.createElement('div');
+    row.className = 'req-item' + (state.activeReq === item ? ' active' : '');
+    row.innerHTML = `<span class="method-badge method-${method}">${method}</span><span class="req-item-name">${escapeHtml(item.name)}</span>`;
+    row.onclick = () => selectRequest(item, true);
+
+    const cloneBtn = document.createElement('button');
+    cloneBtn.className = 'btn btn-ghost btn-sm hover-action-btn';
+    cloneBtn.textContent = 'Clone';
+    cloneBtn.onclick = (e) => { e.stopPropagation(); cloneToCustom(item); };
+
+    wrap.appendChild(row);
+    wrap.appendChild(cloneBtn);
+    return wrap;
+  }
+
+  function formatRelativeTime(ts) {
+    const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diff < 60) return `${diff}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
+  }
+
+  function renderHistory(filter) {
+    const list = $('historyList');
+    list.innerHTML = '';
+    const q = (filter || '').trim().toLowerCase();
+    const items = state.history.filter((h) => !q || `${h.method} ${h.name} ${h.path} ${h.status}`.toLowerCase().includes(q));
+    if (!items.length) {
+      list.innerHTML = '<p class="empty-hint" style="padding:8px;">No matching history runs.</p>';
+      return;
     }
-    renderTree($('searchInput').value);
+    items.forEach((h) => {
+      const row = document.createElement('div');
+      row.className = 'history-row';
+      row.innerHTML = `
+        <div class="history-main">
+          <div class="history-top">
+            <span class="method-badge method-${h.method}">${h.method}</span>
+            <span class="history-path">${escapeHtml(h.path)}</span>
+          </div>
+          <div class="history-meta">
+            <span>${escapeHtml(String(h.status))}</span>
+            <span>${h.latencyMs} ms</span>
+            <span>${formatRelativeTime(h.timestamp)}</span>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm hover-action-btn" type="button">Save</button>
+      `;
+      row.onclick = () => loadHistoryEntry(h);
+      row.querySelector('button').onclick = (e) => {
+        e.stopPropagation();
+        cloneToCustom({
+          name: h.name || h.path,
+          request: {
+            method: h.method,
+            header: [],
+            url: { raw: `{{base_url}}${h.path}` },
+            body: { mode: 'raw', raw: h.requestBody || '' }
+          }
+        });
+      };
+      list.appendChild(row);
+    });
+  }
 
-    const req = item.request;
-    const method = (req.method || 'GET').toUpperCase();
-    $('reqMethodBadge').className = `method-badge method-${method}`;
-    $('reqMethodBadge').textContent = method;
-    $('reqName').textContent = item.name;
-    $('sendBtn').disabled = false;
-    $('codeBtn').disabled = false;
-    $('corsBanner').classList.add('hidden');
+  function loadHistoryEntry(h) {
+    const tempItem = {
+      name: h.name || h.path,
+      request: {
+        method: h.method,
+        header: [],
+        url: { raw: `{{base_url}}${h.path}` },
+        body: { mode: 'raw', raw: h.requestBody || '' }
+      }
+    };
+    selectRequest(tempItem, false);
+    state.lastResponseText = h.responsePreview || '';
+    $('responseMeta').classList.remove('hidden');
+    $('resStatusBadge').textContent = String(h.status);
+    $('resStatusBadge').className = 'status-badge ' + (String(h.status).startsWith('2') ? 'status-ok' : 'status-err');
+    $('resTime').textContent = `${h.latencyMs} ms`;
+    $('resSize').textContent = 'snapshot';
+    try {
+      renderHighlightedJson(JSON.stringify(JSON.parse(state.lastResponseText), null, 2));
+    } catch (_) {
+      $('resBodyOutput').textContent = state.lastResponseText || '(empty response)';
+    }
+    $('copyResponseBtn').disabled = !state.lastResponseText;
+    $('downloadResponseBtn').disabled = !state.lastResponseText;
+  }
 
-    const rawUrl = typeof req.url === 'string' ? req.url : (req.url?.raw || '');
-    const [pathPart, queryPart] = rawUrl.split('?');
+  function setSidebarView(view) {
+    state.sidebarView = view;
+    $('viewCollectionBtn').classList.toggle('active', view === 'collection');
+    $('viewHistoryBtn').classList.toggle('active', view === 'history');
+    $('collectionTree').classList.toggle('hidden', view !== 'collection');
+    $('historyPanel').classList.toggle('hidden', view !== 'history');
+    if (view === 'history') renderHistory($('searchInput').value);
+    else renderTree($('searchInput').value);
+  }
 
+  function parseUrlParamsFromRaw(rawUrl) {
+    const [pathPart, queryPart] = (rawUrl || '').split('?');
     const pathMatches = [...new Set([...pathPart.matchAll(/(?::([a-zA-Z0-9_]+)|\{\{([^}]+)\}\})/g)].map((m) => m[1] || m[2]).filter((k) => k !== 'base_url'))];
-    state.pathParams = pathMatches.map((k) => ({ key: k, value: state.env.vars[k] || '' }));
+    state.pathParams = pathMatches.map((k) => {
+      const existing = state.pathParams.find((p) => p.key === k);
+      return { key: k, value: existing ? existing.value : (state.env.vars[k] || '') };
+    });
 
     state.queryParams = [];
     if (queryPart) {
@@ -326,6 +545,41 @@
         if (k) state.queryParams.push({ enabled: true, key: decodeURIComponent(k), value: decodeURIComponent(v) });
       }
     }
+  }
+
+  function selectRequest(item, updateHash = true) {
+    state.activeReq = item;
+    state.activeIsCustom = Boolean(item._customId);
+    if (updateHash) {
+      history.replaceState(null, '', `#endpoint=${encodeURIComponent(getRequestId(item))}`);
+    }
+    if (state.sidebarView === 'collection') renderTree($('searchInput').value);
+
+    const req = item.request;
+    const method = (req.method || 'GET').toUpperCase();
+    $('reqMethodBadge').className = `method-badge method-${method}`;
+    $('reqMethodBadge').textContent = method;
+    $('reqMethodBadge').classList.toggle('hidden', state.activeIsCustom);
+    $('customMethodSelect').classList.toggle('hidden', !state.activeIsCustom);
+    $('customMethodSelect').value = method;
+
+    const rawUrl = typeof req.url === 'string' ? req.url : (req.url?.raw || '');
+    $('reqUrlPreview').classList.toggle('hidden', state.activeIsCustom);
+    $('customUrlInput').classList.toggle('hidden', !state.activeIsCustom);
+    $('customUrlInput').value = rawUrl;
+
+    $('reqName').textContent = item.name;
+    $('customNameInput').value = item.name;
+    $('customNameInput').classList.toggle('hidden', !state.activeIsCustom);
+    $('reqName').classList.toggle('hidden', state.activeIsCustom);
+    $('deleteCustomBtn').classList.toggle('hidden', !state.activeIsCustom);
+
+    $('sendBtn').disabled = false;
+    $('cloneBtn').disabled = false;
+    $('codeBtn').disabled = false;
+    $('corsBanner').classList.add('hidden');
+
+    parseUrlParamsFromRaw(rawUrl);
 
     state.headers = (req.header || []).map((h) => ({ enabled: !h.disabled, key: h.key, value: h.value || '' }));
     if (!state.headers.some((h) => h.key.toLowerCase() === 'content-type') && ['POST', 'PUT', 'PATCH'].includes(method)) {
@@ -390,20 +644,24 @@
     return normalizeBaseUrl(state.env.baseUrl) || 'https://your-instance.fs.ocs.oraclecloud.com';
   }
 
-  function buildTargetUrl(useProxy = true) {
+  function buildPathOnly() {
     if (!state.activeReq) return '';
-    const rawUrl = typeof state.activeReq.request.url === 'string'
-      ? state.activeReq.request.url
-      : (state.activeReq.request.url?.raw || '');
+    const rawUrl = state.activeIsCustom
+      ? $('customUrlInput').value
+      : (typeof state.activeReq.request.url === 'string' ? state.activeReq.request.url : (state.activeReq.request.url?.raw || ''));
     let pathOnly = rawUrl.split('?')[0].replace(/\{\{base_url\}\}/g, '');
     pathOnly = pathOnly.replace(/\{\{([^}]+)\}\}/g, (_, k) => resolveVar(k) || `{{${k}}}`);
     pathOnly = pathOnly.replace(/:([a-zA-Z0-9_]+)/g, (_, k) => resolveVar(k) || `:${k}`);
+    return pathOnly;
+  }
 
+  function buildTargetUrl(useProxy = true) {
+    if (!state.activeReq) return '';
+    const pathOnly = buildPathOnly();
     const qs = state.queryParams
       .filter((q) => q.enabled && q.key)
       .map((q) => `${encodeURIComponent(q.key)}=${encodeURIComponent(q.value)}`)
       .join('&');
-
     return `${getEffectiveBase(useProxy)}${pathOnly}${qs ? '?' + qs : ''}`;
   }
 
@@ -519,16 +777,18 @@
     $('sendBtn').disabled = true;
     $('sendBtn').textContent = 'Sending...';
 
-    const method = (state.activeReq.request.method || 'GET').toUpperCase();
+    const method = (state.activeIsCustom ? $('customMethodSelect').value : (state.activeReq.request.method || 'GET')).toUpperCase();
     const url = buildTargetUrl(true);
+    const pathOnly = buildPathOnly();
+    const bodyText = $('jsonBodyInput').value;
     const headers = {};
     state.headers.filter((h) => h.enabled && h.key).forEach((h) => { headers[h.key] = h.value; });
     const auth = getAuthHeader();
     if (auth) headers['Authorization'] = auth;
 
     const opts = { method, headers };
-    if (!['GET', 'HEAD'].includes(method) && $('jsonBodyInput').value.trim()) {
-      opts.body = $('jsonBodyInput').value;
+    if (!['GET', 'HEAD'].includes(method) && bodyText.trim()) {
+      opts.body = bodyText;
     }
 
     const t0 = performance.now();
@@ -559,9 +819,33 @@
       res.headers.forEach((v, k) => hdrLines.push(`${k}: ${v}`));
       $('resHeaderCount').textContent = hdrLines.length;
       $('resHeadersOutput').textContent = hdrLines.join('\n') || '(no headers exposed)';
+
+      saveHistoryEntry({
+        id: `h_${Date.now()}`,
+        method,
+        name: state.activeReq.name,
+        path: pathOnly,
+        requestBody: bodyText.slice(0, 4000),
+        status: `${res.status} ${res.statusText}`,
+        latencyMs: elapsed,
+        timestamp: Date.now(),
+        responsePreview: state.lastResponseText.slice(0, 8000)
+      });
     } catch (err) {
+      const elapsed = Math.round(performance.now() - t0);
       $('responseMeta').classList.add('hidden');
       $('resBodyOutput').textContent = `Request failed: ${err.message}`;
+      saveHistoryEntry({
+        id: `h_${Date.now()}`,
+        method,
+        name: state.activeReq.name,
+        path: pathOnly,
+        requestBody: bodyText.slice(0, 4000),
+        status: 'CORS/ERR',
+        latencyMs: elapsed,
+        timestamp: Date.now(),
+        responsePreview: err.message
+      });
       if (err instanceof TypeError) showCorsBanner();
     } finally {
       $('responseProgress').classList.add('hidden');
@@ -571,7 +855,7 @@
   }
 
   function generateSnippet(lang) {
-    const method = (state.activeReq?.request?.method || 'GET').toUpperCase();
+    const method = (state.activeIsCustom ? $('customMethodSelect').value : (state.activeReq?.request?.method || 'GET')).toUpperCase();
     const url = buildTargetUrl(false);
     const body = $('jsonBodyInput').value.trim();
     const authHeader = getAuthHeader() || 'Basic <base64>';
@@ -621,6 +905,56 @@
     saveLayout();
   };
 
+  $('viewCollectionBtn').onclick = () => setSidebarView('collection');
+  $('viewHistoryBtn').onclick = () => setSidebarView('history');
+  $('newCustomBtn').onclick = createNewCustom;
+  $('cloneBtn').onclick = () => cloneToCustom(state.activeReq);
+  $('clearHistoryBtn').onclick = () => {
+    state.history = [];
+    localStorage.removeItem(HISTORY_KEY);
+    $('historyCount').textContent = '0';
+    renderHistory($('searchInput').value);
+    showToast('History cleared');
+  };
+
+  // Custom item live editing
+  $('customMethodSelect').onchange = (e) => {
+    if (!state.activeIsCustom) return;
+    state.activeReq.request.method = e.target.value;
+    saveCustom();
+    renderTree($('searchInput').value);
+  };
+  $('customNameInput').oninput = (e) => {
+    if (!state.activeIsCustom) return;
+    state.activeReq.name = e.target.value || 'Untitled Request';
+    saveCustom();
+    renderTree($('searchInput').value);
+  };
+  $('customUrlInput').oninput = (e) => {
+    if (!state.activeIsCustom) return;
+    state.activeReq.request.url = { raw: e.target.value };
+    parseUrlParamsFromRaw(e.target.value);
+    renderParamTables();
+    saveCustom();
+  };
+  $('deleteCustomBtn').onclick = () => {
+    if (!state.activeIsCustom) return;
+    state.customItems = state.customItems.filter((c) => c._customId !== state.activeReq._customId);
+    saveCustom();
+    $('collectionStats').textContent = `${state.requests.length} official · ${state.customItems.length} custom`;
+    state.activeReq = null;
+    state.activeIsCustom = false;
+    $('sendBtn').disabled = true;
+    $('cloneBtn').disabled = true;
+    $('codeBtn').disabled = true;
+    $('deleteCustomBtn').classList.add('hidden');
+    $('reqName').textContent = 'No endpoint selected';
+    $('reqName').classList.remove('hidden');
+    $('customNameInput').classList.add('hidden');
+    renderTree($('searchInput').value);
+    showToast('Deleted custom endpoint');
+  };
+
   $('envBaseUrl').addEventListener('blur', () => saveEnv(true));
   ['envBaseUrl', 'envUsername', 'envPassword', 'envBearerToken', 'proxyUrlInput', 'rememberLocalChk'].forEach((id) => {
     $(id).addEventListener('input', () => saveEnv(false));
@@ -662,7 +996,10 @@
   $('saveSettingsBtn').onclick = () => { saveEnv(false); $('settingsPopover').classList.add('hidden'); };
   $('resetProxyBtn').onclick = () => { $('proxyUrlInput').value = ''; saveEnv(false); showToast('Proxy cleared'); };
 
-  $('searchInput').oninput = (e) => renderTree(e.target.value);
+  $('searchInput').oninput = (e) => {
+    if (state.sidebarView === 'history') renderHistory(e.target.value);
+    else renderTree(e.target.value);
+  };
   $('sendBtn').onclick = sendRequest;
   $('codeBtn').onclick = () => openCodeModal('curl');
   $('closeCodeModalBtn').onclick = () => $('codeModal').classList.add('hidden');
@@ -735,6 +1072,9 @@
     } else if (e.key === '[' && !isInput) {
       e.preventDefault();
       $('toggleSidebarBtn').click();
+    } else if (e.altKey && e.key.toLowerCase() === 'n') {
+      e.preventDefault();
+      createNewCustom();
     } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && state.activeReq) {
       e.preventDefault();
       sendRequest();
@@ -748,5 +1088,7 @@
   loadLayout();
   setupSplitters();
   loadEnv();
+  loadCustom();
+  loadHistory();
   loadCollection();
 })();
