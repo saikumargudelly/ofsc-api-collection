@@ -15,6 +15,7 @@ Production-aligned Postman collection providing 100% complete coverage (253 offi
 
 - **100% Local & Client-Side:** Your Base URL, credentials, and requests stay in your browser (`sessionStorage` by default, or optional `localStorage`).
 - **Direct vs. Local Proxy Mode:** Calls your OFSC instance directly via `fetch()`. If your browser blocks CORS, click **Set Proxy & Retry** in the inline banner after running `npx local-cors-proxy --proxyUrl <YOUR_BASE_URL> --port 8010`.
+- **Run Locally:** Launch the workbench in the background on `http://localhost:8080` with `python3 serve.py` (macOS/Linux) or `python serve.py` (Windows).
 
 ---
 
