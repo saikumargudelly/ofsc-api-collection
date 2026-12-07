@@ -889,11 +889,13 @@ select {
   flex-wrap: nowrap;
   overflow-x: auto;
 }
-.env-field-base { width: 240px; min-width: 200px; flex-shrink: 0; }
+.env-field-base { flex: 1.6; min-width: 240px; width: auto; }
 .env-field-auth { width: 92px; min-width: 0; flex-shrink: 0; }
-.env-field-user { width: 136px; min-width: 0; flex-shrink: 0; }
-.env-field-pass { width: 146px; min-width: 0; flex-shrink: 0; }
-.env-field-token { width: 250px; min-width: 0; flex-shrink: 0; }
+.env-field-user { flex: 1; min-width: 150px; width: auto; }
+.env-field-pass { flex: 1; min-width: 160px; width: auto; }
+.env-field-token { flex: 1.6; min-width: 240px; width: auto; }
+.auth-group { display: contents; }
+.env-actions { flex-shrink: 0; white-space: nowrap; }
 .sidebar-seg { height: 28px; }
 .sidebar-seg .seg-btn { font-size: 12px; padding: 0 8px; }
 .tab, .res-tab, .code-tab { font-size: 12px; }
