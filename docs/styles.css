@@ -372,16 +372,23 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
 }
 
 .var-token {
-  background: var(--surface-hover);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
+  background: rgba(253, 230, 138, 0.10);
+  color: #FDE68A;
+  border: 1px solid rgba(253, 230, 138, 0.24);
   padding: 0 4px;
   border-radius: var(--radius);
   cursor: help;
 }
 .var-token.var-unset {
   color: #FCA5A5;
-  border-color: rgba(252, 165, 165, 0.35);
+  background: rgba(252, 165, 165, 0.08);
+  border-color: rgba(252, 165, 165, 0.30);
+}
+.docs-content {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  white-space: pre-wrap;
 }
 
 .req-title-bar {

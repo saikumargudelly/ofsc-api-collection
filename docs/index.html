@@ -176,7 +176,6 @@
             </div>
             <input id="customUrlInput" class="custom-url-input hidden" type="text" placeholder="{{base_url}}/rest/..." spellcheck="false" />
             <button id="sendBtn" class="btn btn-primary" type="button" disabled>Send <kbd class="kbd-hint kbd-on-accent">⌘↵</kbd></button>
-            <button id="cloneBtn" class="btn btn-secondary" type="button" disabled title="Clone to Custom">Clone</button>
             <button id="codeBtn" class="btn btn-secondary" type="button" disabled>Code</button>
           </div>
 
@@ -197,6 +196,7 @@
             <button class="tab" data-tab="queryParams" type="button">Query Params <span id="queryCount" class="count-pill">0</span></button>
             <button class="tab" data-tab="headers" type="button">Headers <span id="headerCount" class="count-pill">0</span></button>
             <button class="tab" data-tab="body" type="button">JSON Body</button>
+            <button class="tab" data-tab="docs" type="button">Docs</button>
           </div>
 
           <div class="tab-panels">
@@ -218,6 +218,9 @@
                 <button id="prettifyBtn" class="btn btn-ghost btn-sm" type="button">Prettify JSON</button>
               </div>
               <textarea id="jsonBodyInput" class="code-editor" spellcheck="false" placeholder="{}"></textarea>
+            </div>
+            <div id="panel-docs" class="tab-panel">
+              <div id="docsContent" class="docs-content empty-hint">No documentation available for this endpoint.</div>
             </div>
           </div>
 

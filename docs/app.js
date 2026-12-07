@@ -575,9 +575,11 @@
     $('deleteCustomBtn').classList.toggle('hidden', !state.activeIsCustom);
 
     $('sendBtn').disabled = false;
-    $('cloneBtn').disabled = false;
     $('codeBtn').disabled = false;
     $('corsBanner').classList.add('hidden');
+
+    const desc = typeof req.description === 'string' ? req.description : (req.description?.content || '');
+    $('docsContent').textContent = desc.trim() || 'No documentation available for this endpoint.';
 
     parseUrlParamsFromRaw(rawUrl);
 
@@ -673,12 +675,19 @@
       : (state.activeReq.request.url?.raw || '');
     const qs = state.queryParams.filter((q) => q.enabled && q.key).map((q) => `${q.key}=${q.value}`).join('&');
     const display = rawUrl.split('?')[0] + (qs ? `?${qs}` : '');
-    el.innerHTML = escapeHtml(display).replace(/\{\{([^}]+)\}\}/g, (_, k) => {
+    let html = escapeHtml(display).replace(/\{\{([^}]+)\}\}/g, (_, k) => {
       const val = resolveVar(k);
       const cls = val ? 'var-token' : 'var-token var-unset';
       const title = val ? `${k} = ${val}` : `${k} is unset`;
       return `<span class="${cls}" title="${escapeHtml(title)}">{{${escapeHtml(k)}}}</span>`;
     });
+    html = html.replace(/(^|\/):([a-zA-Z0-9_]+)/g, (_, prefix, k) => {
+      const val = resolveVar(k);
+      const cls = val ? 'var-token' : 'var-token var-unset';
+      const title = val ? `${k} = ${val}` : `${k} is unset`;
+      return `${prefix}<span class="${cls}" title="${escapeHtml(title)}">:${escapeHtml(k)}</span>`;
+    });
+    el.innerHTML = html;
   }
 
   function renderHighlightedJson(text) {
@@ -829,7 +838,7 @@
         status: `${res.status} ${res.statusText}`,
         latencyMs: elapsed,
         timestamp: Date.now(),
-        responsePreview: state.lastResponseText.slice(0, 8000)
+        responsePreview: state.lastResponseText.slice(0, 16384)
       });
     } catch (err) {
       const elapsed = Math.round(performance.now() - t0);
@@ -908,7 +917,6 @@
   $('viewCollectionBtn').onclick = () => setSidebarView('collection');
   $('viewHistoryBtn').onclick = () => setSidebarView('history');
   $('newCustomBtn').onclick = createNewCustom;
-  $('cloneBtn').onclick = () => cloneToCustom(state.activeReq);
   $('clearHistoryBtn').onclick = () => {
     state.history = [];
     localStorage.removeItem(HISTORY_KEY);
@@ -945,7 +953,6 @@
     state.activeReq = null;
     state.activeIsCustom = false;
     $('sendBtn').disabled = true;
-    $('cloneBtn').disabled = true;
     $('codeBtn').disabled = true;
     $('deleteCustomBtn').classList.add('hidden');
     $('reqName').textContent = 'No endpoint selected';
