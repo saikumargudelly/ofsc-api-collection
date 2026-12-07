@@ -1,59 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OFSC REST API Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Header -->
+    <!-- Unified Header & Environment Bar -->
     <header class="topbar">
-      <div class="topbar-left">
-        <span class="brand-logo">⚡</span>
-        <h1 class="brand-title">OFSC API Workbench</h1>
-        <span id="versionBadge" class="badge badge-version">26D</span>
-        <span class="badge badge-privacy" title="Base URL, credentials, and proxy traffic never leave your machine.">
-          🔒 100% Local &amp; Client-Side: Base URL, credentials, and proxy traffic never leave your machine.
-        </span>
-      </div>
-      <div class="topbar-right">
-        <button id="settingsBtn" class="btn btn-ghost" title="Proxy &amp; Storage Settings">⚙️ Settings</button>
-      </div>
-    </header>
-
-    <!-- Compact Environment Bar -->
-    <section class="env-bar">
-      <div class="env-field env-field-wide">
-        <label for="envBaseUrl">Base URL</label>
-        <input id="envBaseUrl" type="url" placeholder="https://your-instance.ofsc.oracle.com" autocomplete="off" />
-      </div>
-      <div class="env-field">
-        <label for="envUsername">Username</label>
-        <input id="envUsername" type="text" placeholder="user@company_instance" autocomplete="off" />
-      </div>
-      <div class="env-field">
-        <label for="envPassword">Password</label>
-        <div class="password-wrap">
-          <input id="envPassword" type="password" placeholder="API key / password" autocomplete="off" />
-          <button id="togglePasswordBtn" class="btn-icon" type="button" title="Show/Hide Password">👁</button>
+      <div class="topbar-row">
+        <div class="topbar-left">
+          <h1 class="brand-title">OFSC API Workbench</h1>
+          <span id="versionBadge" class="badge badge-version">26D</span>
+          <span class="badge badge-privacy" title="Base URL, credentials, and proxy traffic never leave your machine.">
+            100% Local &amp; Client-Side
+          </span>
+        </div>
+        <div class="topbar-right">
+          <button id="settingsBtn" class="btn btn-ghost btn-sm" type="button" title="Proxy &amp; Storage Settings">Proxy Settings</button>
         </div>
       </div>
-      <div class="env-actions">
-        <label class="checkbox-label" title="Persist in localStorage instead of sessionStorage">
-          <input id="rememberLocalChk" type="checkbox" />
-          Remember locally (<code>localStorage</code>)
-        </label>
-        <button id="clearEnvBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+
+      <div class="env-bar">
+        <div class="env-field env-field-wide">
+          <label for="envBaseUrl">Base URL</label>
+          <input id="envBaseUrl" type="url" placeholder="https://your-instance.ofsc.oracle.com" autocomplete="off" />
+        </div>
+        <div class="env-field">
+          <label for="envUsername">Username</label>
+          <input id="envUsername" type="text" placeholder="user@company_instance" autocomplete="off" />
+        </div>
+        <div class="env-field">
+          <label for="envPassword">Password</label>
+          <div class="password-wrap">
+            <input id="envPassword" type="password" placeholder="API key / password" autocomplete="off" />
+            <button id="togglePasswordBtn" class="btn btn-ghost btn-sm" type="button" title="Show/Hide Password">Show</button>
+          </div>
+        </div>
+        <div class="env-actions">
+          <label class="checkbox-label" title="Persist in localStorage instead of sessionStorage">
+            <input id="rememberLocalChk" type="checkbox" />
+            Remember locally (<code>localStorage</code>)
+          </label>
+          <button id="clearEnvBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        </div>
       </div>
-    </section>
+    </header>
 
     <!-- Settings Popover -->
     <div id="settingsPopover" class="popover hidden" role="dialog" aria-label="Proxy Settings">
       <div class="popover-header">
         <h3>Proxy Configuration</h3>
-        <button id="closeSettingsBtn" class="btn-icon" type="button">✕</button>
+        <button id="closeSettingsBtn" class="btn-icon" type="button" aria-label="Close">×</button>
       </div>
       <div class="popover-body">
         <label for="proxyUrlInput">Local CORS Proxy URL (optional)</label>
@@ -80,7 +83,7 @@
         <div id="collectionTree" class="tree-container"></div>
       </aside>
 
-      <!-- Center + Bottom/Right Split -->
+      <!-- Center + Bottom Split -->
       <section class="main-area">
         <!-- Center Pane: Request Builder -->
         <div class="request-pane">
@@ -90,7 +93,7 @@
               Select an endpoint from the collection...
             </div>
             <button id="sendBtn" class="btn btn-primary" type="button" disabled>Send</button>
-            <button id="codeBtn" class="btn btn-secondary" type="button" disabled>&lt;/&gt; Code</button>
+            <button id="codeBtn" class="btn btn-secondary" type="button" disabled>Code</button>
           </div>
 
           <div id="reqTitleBar" class="req-title-bar">
@@ -132,8 +135,8 @@
         <!-- Smart CORS Error Banner -->
         <div id="corsBanner" class="cors-banner hidden" role="alert">
           <div class="cors-header">
-            <strong>⚠️ Browser CORS Block Detected</strong>
-            <button id="closeCorsBtn" class="btn-icon" type="button">✕</button>
+            <strong>Browser CORS Block Detected</strong>
+            <button id="closeCorsBtn" class="btn-icon" type="button" aria-label="Close">×</button>
           </div>
           <p class="cors-desc">
             Direct browser <code>fetch()</code> was blocked by CORS policy. Choose one of the options below:
@@ -198,7 +201,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3>Code Snippet</h3>
-        <button id="closeCodeModalBtn" class="btn-icon" type="button">✕</button>
+        <button id="closeCodeModalBtn" class="btn-icon" type="button" aria-label="Close">×</button>
       </div>
       <div class="tabs">
         <button class="code-tab active" data-lang="curl" type="button">cURL</button>
