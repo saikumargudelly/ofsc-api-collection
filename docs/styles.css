@@ -898,39 +898,6 @@ select {
 
 @media (max-width: 960px) {
   .privacy-badge { display: none; }
-  .env-bar { flex-wrap: wrap; overflow-x: visible; }
-  .env-field-base, .env-field-token { min-width: 100%; }
-  .main-area.split-horizontal { flex-direction: column; }
-  .main-area.split-horizontal .request-pane {
-    width: 100% !important;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-  .main-area.split-horizontal .splitter-row {
-    width: 100%;
-    height: 4px;
-    cursor: row-resize;
-  }
-}
-
-@media (max-width: 768px) {
-  body { overflow-y: auto; height: auto; }
-  .app-shell { height: auto; min-height: 100vh; }
-  .topbar { height: auto; min-height: 48px; padding: 6px 10px; flex-wrap: wrap; }
-  .conn-summary-btn { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .workspace { flex-direction: column; }
-  .sidebar {
-    width: 100% !important;
-    min-width: 0;
-    max-height: 42vh;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-  .sidebar.collapsed { max-height: 0; border-bottom: none; }
-  #sidebarSplitter { display: none; }
-  .request-bar { flex-wrap: wrap; }
-  .url-preview { min-width: 100%; order: 3; }
-  .code-drawer { width: 100vw; }
 }
 .env-field-user { flex: 1; min-width: 150px; width: auto; }
 .env-field-pass { flex: 1; min-width: 160px; width: auto; }
