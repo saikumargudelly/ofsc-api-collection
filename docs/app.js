@@ -736,6 +736,7 @@
   function showCorsBanner() {
     const base = getEffectiveBase(false);
     $('npxCorsCmd').textContent = `npx local-cors-proxy --proxyUrl ${base} --port 8010`;
+    $('corsOriginHint').textContent = window.location.origin;
     $('corsBanner').classList.remove('hidden');
   }
 
