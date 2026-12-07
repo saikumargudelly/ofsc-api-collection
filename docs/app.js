@@ -38,6 +38,41 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // Event delegation for Collection Tree, History List, and KV Tables
+  $('collectionTree').addEventListener('click', (e) => {
+    const cloneBtn = e.target.closest('.hover-action-btn');
+    if (cloneBtn) {
+      e.stopPropagation();
+      const idx = Number(cloneBtn.dataset.idx);
+      const isCustom = cloneBtn.dataset.custom === '1';
+      cloneToCustom(isCustom ? state.customItems[idx] : state.requests[idx]);
+      return;
+    }
+    const reqEl = e.target.closest('.req-item');
+    if (reqEl) {
+      const idx = Number(reqEl.dataset.idx);
+      const isCustom = reqEl.dataset.custom === '1';
+      selectRequest(isCustom ? state.customItems[idx] : state.requests[idx], true);
+    }
+  });
+
+  $('historyList').addEventListener('click', (e) => {
+    const saveBtn = e.target.closest('.hover-action-btn');
+    const row = e.target.closest('.history-row');
+    if (!row) return;
+    const h = state.history[Number(row.dataset.idx)];
+    if (!h) return;
+    if (saveBtn) {
+      e.stopPropagation();
+      cloneToCustom({
+        name: h.name || h.path,
+        request: { method: h.method, header: [], url: { raw: `{{base_url}}${h.path}` }, body: { mode: 'raw', raw: h.requestBody || '' } }
+      });
+    } else {
+      loadHistoryEntry(h);
+    }
+  });
+
   function showToast(msg) {
     const container = $('toastContainer');
     const el = document.createElement('div');
@@ -431,20 +466,10 @@
 
   function buildReqRow(item, isCustom) {
     const method = (item.request.method || 'GET').toUpperCase();
+    const idx = isCustom ? state.customItems.indexOf(item) : state.requests.indexOf(item);
     const wrap = document.createElement('div');
     wrap.className = 'req-item-row';
-    const row = document.createElement('div');
-    row.className = 'req-item' + (state.activeReq === item ? ' active' : '');
-    row.innerHTML = `<span class="method-micro method-${method.toLowerCase()}">${method}</span><span class="req-item-name">${escapeHtml(item.name)}</span>`;
-    row.onclick = () => selectRequest(item, true);
-
-    const cloneBtn = document.createElement('button');
-    cloneBtn.className = 'btn btn-ghost btn-sm hover-action-btn';
-    cloneBtn.textContent = 'Clone';
-    cloneBtn.onclick = (e) => { e.stopPropagation(); cloneToCustom(item); };
-
-    wrap.appendChild(row);
-    wrap.appendChild(cloneBtn);
+    wrap.innerHTML = `<div class="req-item${state.activeReq === item ? ' active' : ''}" data-idx="${idx}" data-custom="${isCustom ? '1' : '0'}"><span class="method-micro method-${method.toLowerCase()}">${method}</span><span class="req-item-name">${escapeHtml(item.name)}</span></div><button class="btn btn-ghost btn-sm hover-action-btn" data-idx="${idx}" data-custom="${isCustom ? '1' : '0'}" type="button">Clone</button>`;
     return wrap;
   }
 
@@ -466,8 +491,10 @@
       return;
     }
     items.forEach((h) => {
+      const idx = state.history.indexOf(h);
       const row = document.createElement('div');
       row.className = 'history-row';
+      row.dataset.idx = idx;
       row.innerHTML = `
         <div class="history-main">
           <div class="history-top">
@@ -482,19 +509,6 @@
         </div>
         <button class="btn btn-ghost btn-sm hover-action-btn" type="button">Save to Custom</button>
       `;
-      row.onclick = () => loadHistoryEntry(h);
-      row.querySelector('button').onclick = (e) => {
-        e.stopPropagation();
-        cloneToCustom({
-          name: h.name || h.path,
-          request: {
-            method: h.method,
-            header: [],
-            url: { raw: `{{base_url}}${h.path}` },
-            body: { mode: 'raw', raw: h.requestBody || '' }
-          }
-        });
-      };
       list.appendChild(row);
     });
   }
@@ -1021,9 +1035,14 @@
     $('collectionTree').querySelectorAll('.folder-children').forEach((el) => el.classList.add('hidden'));
   };
 
+  let searchTimer = null;
   $('searchInput').oninput = (e) => {
-    if (state.sidebarView === 'history') renderHistory(e.target.value);
-    else renderTree(e.target.value);
+    clearTimeout(searchTimer);
+    const val = e.target.value;
+    searchTimer = setTimeout(() => {
+      if (state.sidebarView === 'history') renderHistory(val);
+      else renderTree(val);
+    }, 80);
   };
   $('sendBtn').onclick = sendRequest;
   $('codeBtn').onclick = () => openCodeModal('curl');
