@@ -160,6 +160,7 @@
     setAuthMode(state.env.authMode || 'basic', false);
     updateProxyBadge();
     updateConnSummary();
+    if (!state.env.baseUrl) $('connDrawer').classList.remove('hidden');
   }
 
   function saveEnv(normalizeUrl = false) {
@@ -251,7 +252,11 @@
   }
 
   async function loadCollection() {
-    const candidates = ['./ofsc.postman_collection.json', '../ofsc.postman_collection.json'];
+    const candidates = [
+      './ofsc.postman_collection.json',
+      '../ofsc.postman_collection.json',
+      'https://raw.githubusercontent.com/saikumargudelly/ofsc-api-collection/main/ofsc.postman_collection.json'
+    ];
     for (const url of candidates) {
       try {
         const res = await fetch(url);
@@ -359,7 +364,7 @@
       header.innerHTML = `<span>▾</span><span>Custom</span><span class="count-pill">${state.customItems.length}</span>`;
       const exportBtn = document.createElement('button');
       exportBtn.className = 'btn btn-ghost btn-sm';
-      exportBtn.textContent = 'Export';
+      exportBtn.textContent = 'Export Custom';
       exportBtn.title = 'Export Custom as Postman v2.1 JSON';
       exportBtn.onclick = (e) => { e.stopPropagation(); exportCustomCollection(); };
       headerRow.appendChild(header);
@@ -430,7 +435,7 @@
     wrap.className = 'req-item-row';
     const row = document.createElement('div');
     row.className = 'req-item' + (state.activeReq === item ? ' active' : '');
-    row.innerHTML = `<span class="method-badge method-${method}">${method}</span><span class="req-item-name">${escapeHtml(item.name)}</span>`;
+    row.innerHTML = `<span class="method-micro method-${method.toLowerCase()}">${method}</span><span class="req-item-name">${escapeHtml(item.name)}</span>`;
     row.onclick = () => selectRequest(item, true);
 
     const cloneBtn = document.createElement('button');
@@ -466,7 +471,7 @@
       row.innerHTML = `
         <div class="history-main">
           <div class="history-top">
-            <span class="method-badge method-${h.method}">${h.method}</span>
+            <span class="method-micro method-${h.method.toLowerCase()}">${h.method}</span>
             <span class="history-path">${escapeHtml(h.path)}</span>
           </div>
           <div class="history-meta">
@@ -475,7 +480,7 @@
             <span>${formatRelativeTime(h.timestamp)}</span>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm hover-action-btn" type="button">Save</button>
+        <button class="btn btn-ghost btn-sm hover-action-btn" type="button">Save to Custom</button>
       `;
       row.onclick = () => loadHistoryEntry(h);
       row.querySelector('button').onclick = (e) => {
@@ -557,7 +562,7 @@
 
     const req = item.request;
     const method = (req.method || 'GET').toUpperCase();
-    $('reqMethodBadge').className = `method-badge method-${method}`;
+    $('reqMethodBadge').className = `method-badge method-${method.toLowerCase()}`;
     $('reqMethodBadge').textContent = method;
     $('reqMethodBadge').classList.toggle('hidden', state.activeIsCustom);
     $('customMethodSelect').classList.toggle('hidden', !state.activeIsCustom);
@@ -696,16 +701,22 @@
       out.textContent = '(empty response)';
       return;
     }
-    const lines = text.split('\n');
-    out.innerHTML = lines.map((line, i) => {
-      const escaped = escapeHtml(line)
-        .replace(/^(\s*)"([^"]+)"(\s*:)/, '$1<span class="json-key">"$2"</span>$3')
-        .replace(/:\s*"([^"]*)"/g, ': <span class="json-str">"$1"</span>')
-        .replace(/:\s*(-?\d+(?:\.\d+)?)/g, ': <span class="json-num">$1</span>')
-        .replace(/:\s*(true|false)/g, ': <span class="json-bool">$1</span>')
-        .replace(/:\s*(null)/g, ': <span class="json-null">$1</span>');
-      return `<div class="json-line"><span class="json-ln">${i + 1}</span><span>${escaped}</span></div>`;
-    }).join('');
+    const highlighted = escapeHtml(text).replace(
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      (match) => {
+        let cls = 'json-num';
+        if (/^"/.test(match)) {
+          cls = /:$/.test(match) ? 'json-key' : 'json-str';
+        } else if (/true|false/.test(match)) {
+          cls = 'json-bool';
+        } else if (/null/.test(match)) {
+          cls = 'json-null';
+        }
+        return `<span class="${cls}">${match}</span>`;
+      }
+    );
+    const lines = highlighted.split('\n');
+    out.innerHTML = lines.map((line, i) => `<div class="json-line"><span class="json-ln">${i + 1}</span><span>${line}</span></div>`).join('');
   }
 
   function showCorsBanner() {
@@ -999,9 +1010,9 @@
   $('fetchTokenBtn').onclick = fetchOAuthToken;
 
   $('settingsBtn').onclick = () => $('settingsPopover').classList.toggle('hidden');
-  $('closeSettingsBtn').onclick = () => $('settingsPopover').classList.add('hidden');
-  $('saveSettingsBtn').onclick = () => { saveEnv(false); $('settingsPopover').classList.add('hidden'); };
-  $('resetProxyBtn').onclick = () => { $('proxyUrlInput').value = ''; saveEnv(false); showToast('Proxy cleared'); };
+  $('collapseAllBtn').onclick = () => {
+    $('collectionTree').querySelectorAll('.folder-children').forEach((el) => el.classList.add('hidden'));
+  };
 
   $('searchInput').oninput = (e) => {
     if (state.sidebarView === 'history') renderHistory(e.target.value);

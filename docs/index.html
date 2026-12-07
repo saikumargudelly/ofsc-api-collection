@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div id="responseProgress" class="top-progress" aria-hidden="true"></div>
+
   <div class="app-shell">
     <!-- 48px Minimal Header -->
     <header class="topbar">
@@ -19,7 +21,7 @@
         </button>
         <h1 class="brand-title">OFSC API Workbench</h1>
         <span id="versionBadge" class="badge badge-version">26D</span>
-        <span class="badge badge-privacy" title="Base URL, credentials, and proxy traffic never leave your machine.">
+        <span class="privacy-badge" title="Base URL, credentials, and proxy traffic never leave your machine.">
           100% Client-Side
         </span>
       </div>
@@ -29,12 +31,12 @@
           <span id="connSummaryText">Configure Connection</span>
           <span class="chevron">▾</span>
         </button>
-        <button id="settingsBtn" class="btn btn-ghost btn-sm" type="button" title="Proxy &amp; Storage Settings">Proxy</button>
+        <button id="settingsBtn" class="btn btn-ghost btn-sm" type="button" title="Local CORS Proxy">Proxy</button>
       </div>
     </header>
 
     <!-- Collapsible Inline Connection & Auth Drawer -->
-    <section id="connDrawer" class="env-bar">
+    <section id="connDrawer" class="env-bar hidden">
       <div class="env-field env-field-wide">
         <label for="envBaseUrl">Instance ID or Base URL</label>
         <input id="envBaseUrl" type="text" placeholder="mycompany or https://your-instance.fs.ocs.oraclecloud.com" autocomplete="off" />
@@ -84,23 +86,11 @@
       </div>
     </section>
 
-    <!-- Settings Popover -->
-    <div id="settingsPopover" class="popover hidden" role="dialog" aria-label="Proxy Settings">
-      <div class="popover-header">
-        <h3>Proxy Configuration</h3>
-        <button id="closeSettingsBtn" class="btn-icon" type="button" aria-label="Close">×</button>
-      </div>
+    <!-- Simplified Proxy Popover -->
+    <div id="settingsPopover" class="popover hidden" role="dialog" aria-label="Local CORS Proxy">
       <div class="popover-body">
-        <label for="proxyUrlInput">Local CORS Proxy URL (optional)</label>
+        <label for="proxyUrlInput">Local CORS Proxy URL</label>
         <input id="proxyUrlInput" type="url" placeholder="http://localhost:8010/proxy" autocomplete="off" />
-        <p class="help-text">
-          Leave blank for direct browser calls. When set, outgoing requests rewrite
-          <code>&lt;Base URL&gt;</code> to <code>&lt;Local Proxy URL&gt;</code> while preserving path, query, body, and Authorization.
-        </p>
-        <div class="popover-actions">
-          <button id="resetProxyBtn" class="btn btn-ghost btn-sm" type="button">Reset / Clear Proxy</button>
-          <button id="saveSettingsBtn" class="btn btn-primary btn-sm" type="button">Done</button>
-        </div>
       </div>
     </div>
 
@@ -143,7 +133,10 @@
             </div>
             <button id="newCustomBtn" class="btn btn-secondary btn-sm" type="button" title="New Custom Endpoint (Alt+N)">+ New</button>
           </div>
-          <div id="collectionStats" class="stats-line">Loading collection...</div>
+          <div class="sidebar-meta">
+            <div id="collectionStats" class="stats-line">Loading collection...</div>
+            <button id="collapseAllBtn" class="link-btn" type="button">Collapse all</button>
+          </div>
         </div>
         <div id="collectionTree" class="tree-container"></div>
         <div id="historyPanel" class="tree-container hidden">
@@ -163,7 +156,7 @@
         <!-- Center Pane: Request Builder -->
         <div id="requestPane" class="request-pane">
           <div class="request-bar">
-            <span id="reqMethodBadge" class="method-badge method-GET">GET</span>
+            <span id="reqMethodBadge" class="method-badge method-get">GET</span>
             <select id="customMethodSelect" class="method-select hidden" aria-label="HTTP Method">
               <option value="GET">GET</option>
               <option value="POST">POST</option>
@@ -171,8 +164,8 @@
               <option value="PUT">PUT</option>
               <option value="DELETE">DELETE</option>
             </select>
-            <div id="reqUrlPreview" class="url-preview" title="Select an endpoint from the left sidebar">
-              Select an endpoint from the collection...
+            <div id="reqUrlPreview" class="url-preview" title="Select an endpoint from the sidebar">
+              Select an endpoint from the sidebar
             </div>
             <input id="customUrlInput" class="custom-url-input hidden" type="text" placeholder="{{base_url}}/rest/..." spellcheck="false" />
             <button id="sendBtn" class="btn btn-primary" type="button" disabled>Send <kbd class="kbd-hint kbd-on-accent">⌘↵</kbd></button>
@@ -223,6 +216,31 @@
               <div id="docsContent" class="docs-content empty-hint">No documentation available for this endpoint.</div>
             </div>
           </div>
+        </div>
+
+        <!-- 4px Draggable Request/Response Splitter -->
+        <div id="paneSplitter" class="splitter splitter-row" title="Drag to resize panes"></div>
+
+        <!-- Bottom/Right Pane: Response Viewer -->
+        <div id="responsePane" class="response-pane">
+          <div class="response-bar">
+            <span class="response-title">Response</span>
+            <div id="responseMeta" class="response-meta hidden">
+              <span id="resStatusBadge" class="status-badge">200 OK</span>
+              <span id="resTime">0 ms</span>
+              <span id="resSize">0 KB</span>
+            </div>
+            <div class="response-actions">
+              <button id="toggleSplitBtn" class="btn btn-ghost btn-sm" type="button" title="Toggle Horizontal / Vertical Split">Split: Horizontal</button>
+              <button id="copyResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
+              <button id="downloadResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Download JSON</button>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button class="res-tab active" data-res-tab="resBody" type="button">Body</button>
+            <button class="res-tab" data-res-tab="resHeaders" type="button">Headers <span id="resHeaderCount" class="count-pill">0</span></button>
+          </div>
 
           <!-- Smart CORS Error Banner -->
           <div id="corsBanner" class="cors-banner hidden" role="alert">
@@ -259,32 +277,6 @@
               </div>
             </div>
           </div>
-        </div>
-
-        <!-- 4px Draggable Request/Response Splitter -->
-        <div id="paneSplitter" class="splitter splitter-row" title="Drag to resize panes"></div>
-
-        <!-- Bottom/Right Pane: Response Viewer -->
-        <div id="responsePane" class="response-pane">
-          <div id="responseProgress" class="progress-hairline hidden"></div>
-          <div class="response-bar">
-            <span class="response-title">Response</span>
-            <div id="responseMeta" class="response-meta hidden">
-              <span id="resStatusBadge" class="status-badge">200 OK</span>
-              <span id="resTime">0 ms</span>
-              <span id="resSize">0 KB</span>
-            </div>
-            <div class="response-actions">
-              <button id="toggleSplitBtn" class="btn btn-ghost btn-sm" type="button" title="Toggle Horizontal / Vertical Split">Split: Horizontal</button>
-              <button id="copyResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
-              <button id="downloadResponseBtn" class="btn btn-ghost btn-sm" type="button" disabled>Download JSON</button>
-            </div>
-          </div>
-
-          <div class="tabs" role="tablist">
-            <button class="res-tab active" data-res-tab="resBody" type="button">Body</button>
-            <button class="res-tab" data-res-tab="resHeaders" type="button">Headers <span id="resHeaderCount" class="count-pill">0</span></button>
-          </div>
 
           <div class="res-panels">
             <div id="resBodyOutput" class="code-output json-viewer">Send a request to view the response.</div>
@@ -295,24 +287,21 @@
     </main>
   </div>
 
-  <!-- Code Generator Modal -->
-  <div id="codeModal" class="modal hidden" role="dialog" aria-label="Code Snippet Generator">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>Code Snippet</h3>
+  <!-- Slide-Over Code Generator Drawer -->
+  <aside id="codeModal" class="code-drawer hidden" role="dialog" aria-label="Code Snippet Generator">
+    <div class="code-drawer-header">
+      <div class="tabs" style="margin-bottom:0;border-bottom:none;">
+        <button class="code-tab active" data-lang="curl" type="button">cURL</button>
+        <button class="code-tab" data-lang="fetch" type="button">JavaScript</button>
+        <button class="code-tab" data-lang="python" type="button">Python</button>
+      </div>
+      <div class="code-drawer-actions">
+        <button id="copyCodeBtn" class="btn btn-secondary btn-sm" type="button">Copy</button>
         <button id="closeCodeModalBtn" class="btn-icon" type="button" aria-label="Close">×</button>
       </div>
-      <div class="tabs">
-        <button class="code-tab active" data-lang="curl" type="button">cURL</button>
-        <button class="code-tab" data-lang="fetch" type="button">JavaScript (fetch)</button>
-        <button class="code-tab" data-lang="python" type="button">Python (requests)</button>
-      </div>
-      <pre id="codeSnippetOutput" class="code-output modal-code"></pre>
-      <div class="modal-footer">
-        <button id="copyCodeBtn" class="btn btn-primary btn-sm" type="button">Copy Snippet</button>
-      </div>
     </div>
-  </div>
+    <pre id="codeSnippetOutput" class="code-output code-drawer-pre"></pre>
+  </aside>
 
   <!-- Minimal Bottom-Right Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>

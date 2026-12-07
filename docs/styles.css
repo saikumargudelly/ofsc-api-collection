@@ -18,6 +18,11 @@
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius: 4px;
+  --get: #38BDF8;
+  --post: #34D399;
+  --patch: #FBBF24;
+  --put: #A78BFA;
+  --delete: #F87171;
 }
 
 *, *::before, *::after {
@@ -57,7 +62,7 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
+  padding: 0 12px;
   gap: 12px;
 }
 
@@ -65,6 +70,13 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.privacy-badge {
+  font-size: 11px;
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
+  padding-left: 10px;
 }
 
 .conn-summary-btn {
@@ -82,23 +94,24 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
 }
 .conn-summary-btn:hover { border-color: var(--border-strong); background: var(--surface-hover); }
 .status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
   background: var(--text-muted);
 }
-.status-dot.ok { background: #86EFAC; }
-.status-dot.err { background: #FCA5A5; }
+.status-dot.ok { background: var(--post); }
+.status-dot.err { background: var(--delete); }
 .chevron { color: var(--text-muted); font-size: 10px; }
 
 .env-bar {
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  padding: 8px 16px;
-  background: var(--bg);
+  padding: 10px 14px;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
 }
 
 .brand-title {
@@ -135,14 +148,7 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   border-color: var(--border-strong);
 }
 
-.env-bar {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 8px 16px;
-  background: var(--bg);
-  flex-wrap: wrap;
-}
+/* removed duplicate .env-bar */
 
 .env-field {
   display: flex;
@@ -318,21 +324,31 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
 .req-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Understated Low-Saturation Method Micro-Tags */
-.method-badge {
-  font-size: 10px;
+.method-badge, .method-micro {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
-  padding: 1px 5px;
   border-radius: var(--radius);
-  min-width: 46px;
-  text-align: center;
   border: 1px solid var(--border);
   background: var(--bg);
+  text-transform: uppercase;
+  flex-shrink: 0;
 }
-.method-GET { color: #86EFAC; border-color: rgba(134, 239, 172, 0.22); }
-.method-POST { color: #FDE68A; border-color: rgba(253, 230, 138, 0.22); }
-.method-PUT { color: #93C5FD; border-color: rgba(147, 197, 253, 0.22); }
-.method-PATCH { color: #D4D4D8; border-color: rgba(212, 212, 216, 0.25); }
-.method-DELETE { color: #FCA5A5; border-color: rgba(252, 165, 165, 0.22); }
+.method-badge {
+  font-size: 11px;
+  padding: 3px 7px;
+}
+.method-micro {
+  font-size: 9px;
+  padding: 1px 4px;
+  width: 42px;
+  text-align: center;
+}
+.method-get { color: var(--get); border-color: rgba(56, 189, 248, 0.28); }
+.method-post { color: var(--post); border-color: rgba(52, 211, 153, 0.28); }
+.method-patch { color: var(--patch); border-color: rgba(251, 191, 36, 0.28); }
+.method-put { color: var(--put); border-color: rgba(167, 139, 250, 0.28); }
+.method-delete { color: var(--delete); border-color: rgba(248, 113, 113, 0.28); }
 
 /* Main Area */
 .main-area {
@@ -347,10 +363,9 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
 .request-pane {
   display: flex;
   flex-direction: column;
-  padding: 12px 16px;
+  padding: 0;
   border-bottom: 1px solid var(--border);
-  max-height: 52%;
-  min-height: 240px;
+  min-height: 180px;
 }
 
 .request-bar {
@@ -358,17 +373,21 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   align-items: center;
   gap: 8px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 10px 12px;
 }
 
 .url-preview {
   flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   font-size: 12px;
   overflow-x: auto;
   white-space: nowrap;
-  padding: 2px 4px;
+  padding: 5px 9px;
 }
 
 .var-token {
@@ -714,19 +733,63 @@ code, pre, .url-preview, .method-badge, .status-badge, .response-meta, .kv-table
   flex: 1;
 }
 
-/* 2px Top Progress Bar */
-.response-pane {
-  position: relative;
-}
-.progress-hairline {
-  position: absolute;
+/* 2px Top Viewport Progress Bar & Slide-Over Code Drawer */
+.top-progress {
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
   height: 2px;
   background: var(--accent);
+  z-index: 1000;
   animation: progress-slide 1.1s infinite ease-in-out;
   transform-origin: left;
+}
+.sidebar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+.link-btn:hover { color: var(--text); }
+.code-drawer {
+  position: fixed;
+  top: 48px;
+  right: 0;
+  bottom: 0;
+  width: 440px;
+  max-width: 100vw;
+  background: var(--surface);
+  border-left: 1px solid var(--border-strong);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+}
+.code-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.code-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.code-drawer-pre {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  overflow: auto;
 }
 @keyframes progress-slide {
   0% { transform: scaleX(0.05); opacity: 0.4; }
