@@ -40,19 +40,18 @@ jobs:
           echo "next_version=$NEXT" >> "$GITHUB_OUTPUT"
           echo "next_lower=$NEXT_LOWER" >> "$GITHUB_OUTPUT"
           echo "readiness_url=https://docs.oracle.com/en/cloud/saas/readiness/service/${NEXT_LOWER}/fscv-${NEXT_LOWER}/" >> "$GITHUB_OUTPUT"
-          echo "toc_url=https://docs.oracle.com/en/cloud/saas/field-service/cxfsc/toc.json" >> "$GITHUB_OUTPUT"
           echo "change_history_url=https://docs.oracle.com/en/cloud/saas/field-service/cxfsc/OFSC_Change_History.html" >> "$GITHUB_OUTPUT"
 
-      - name: Check Oracle Readiness and toc.json
+      - name: Check Oracle Readiness and Change History
         id: check
         run: |
           READINESS_URL="${{ steps.version.outputs.readiness_url }}"
-          TOC_URL="${{ steps.version.outputs.toc_url }}"
+          CHANGE_HISTORY_URL="${{ steps.version.outputs.change_history_url }}"
           READINESS_CODE=$(curl -sS -L -o /dev/null -w "%{http_code}" "$READINESS_URL" || true)
-          TOC_CODE=$(curl -sS -o toc.json -w "%{http_code}" "$TOC_URL" || true)
+          CHANGE_HISTORY_CODE=$(curl -sS -o change_history.html -w "%{http_code}" "$CHANGE_HISTORY_URL" || true)
           echo "readiness_code=$READINESS_CODE" >> "$GITHUB_OUTPUT"
-          echo "toc_code=$TOC_CODE" >> "$GITHUB_OUTPUT"
-          if [ "$READINESS_CODE" = "200" ] && [ "$TOC_CODE" = "200" ] && jq empty toc.json 2>/dev/null; then
+          echo "change_history_code=$CHANGE_HISTORY_CODE" >> "$GITHUB_OUTPUT"
+          if [ "$READINESS_CODE" = "200" ] && [ "$CHANGE_HISTORY_CODE" = "200" ] && [ -s change_history.html ]; then
             echo "is_live=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_live=false" >> "$GITHUB_OUTPUT"
@@ -72,11 +71,11 @@ jobs:
           fi
           gh issue create \
             --title "$TITLE" \
+            --assignee "saikumargudelly" \
             --body "$(cat <<EOF
           A new Oracle Field Service release (**${NEXT_VERSION}**) has been detected.
 
           - **Quarterly Readiness URL:** ${{ steps.version.outputs.readiness_url }}
-          - **OFSC REST API \`toc.json\`:** ${{ steps.version.outputs.toc_url }}
           - **OFSC API Change History:** ${{ steps.version.outputs.change_history_url }}
           - **Previous Tag:** \`${{ steps.version.outputs.latest_tag }}\`
 
