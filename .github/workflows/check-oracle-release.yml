@@ -39,32 +39,41 @@ jobs:
           echo "latest_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
           echo "next_version=$NEXT" >> "$GITHUB_OUTPUT"
           echo "next_lower=$NEXT_LOWER" >> "$GITHUB_OUTPUT"
-          echo "readiness_url=https://docs.oracle.com/en/cloud/saas/readiness/service/${NEXT_LOWER}/fscv-${NEXT_LOWER}/" >> "$GITHUB_OUTPUT"
+          echo "swagger_url=https://docs.oracle.com/en/cloud/saas/field-service/cxfsc/swagger.json" >> "$GITHUB_OUTPUT"
           echo "change_history_url=https://docs.oracle.com/en/cloud/saas/field-service/cxfsc/OFSC_Change_History.html" >> "$GITHUB_OUTPUT"
 
-      - name: Check Oracle Readiness and Change History
+      - name: Check OFSC REST API Swagger spec version
         id: check
         run: |
-          READINESS_URL="${{ steps.version.outputs.readiness_url }}"
-          CHANGE_HISTORY_URL="${{ steps.version.outputs.change_history_url }}"
-          READINESS_CODE=$(curl -sS -L -o /dev/null -w "%{http_code}" "$READINESS_URL" || true)
-          CHANGE_HISTORY_CODE=$(curl -sS -o change_history.html -w "%{http_code}" "$CHANGE_HISTORY_URL" || true)
-          echo "readiness_code=$READINESS_CODE" >> "$GITHUB_OUTPUT"
-          echo "change_history_code=$CHANGE_HISTORY_CODE" >> "$GITHUB_OUTPUT"
-          if [ "$READINESS_CODE" = "200" ] && [ "$CHANGE_HISTORY_CODE" = "200" ] && [ -s change_history.html ]; then
+          SWAGGER_URL="${{ steps.version.outputs.swagger_url }}"
+          LOCAL_VERSION=$(grep -oE '[0-9]{4}\.[0-9]{2}\.[0-9]{2}' README.md | head -n 1 || true)
+          if [ -z "$LOCAL_VERSION" ]; then
+            LOCAL_VERSION="2026.07.29"
+          fi
+          HTTP_CODE=$(curl -sS -o swagger.json -w "%{http_code}" "$SWAGGER_URL" || true)
+          REMOTE_VERSION=""
+          if [ "$HTTP_CODE" = "200" ] && [ -s swagger.json ]; then
+            REMOTE_VERSION=$(jq -r '.info.version // empty' swagger.json 2>/dev/null || true)
+          fi
+          echo "local_version=$LOCAL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "remote_version=$REMOTE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "http_code=$HTTP_CODE" >> "$GITHUB_OUTPUT"
+          if [ -n "$REMOTE_VERSION" ] && [ "$REMOTE_VERSION" != "$LOCAL_VERSION" ]; then
             echo "is_live=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_live=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create GitHub Issue if new release is live
+      - name: Create GitHub Issue if new OFSC API spec is published
         if: steps.check.outputs.is_live == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           NEXT_VERSION="${{ steps.version.outputs.next_version }}"
-          TITLE="New Oracle Field Service Release Detected: ${NEXT_VERSION}"
-          EXISTING=$(gh issue list --state all --search "\"${TITLE}\" in:title" --json title --jq ".[] | select(.title == \"${TITLE}\") | .title")
+          REMOTE_VERSION="${{ steps.check.outputs.remote_version }}"
+          LOCAL_VERSION="${{ steps.check.outputs.local_version }}"
+          TITLE="New OFSC REST API Spec Detected: ${REMOTE_VERSION} (${NEXT_VERSION})"
+          EXISTING=$(gh issue list --state all --search "\"${REMOTE_VERSION}\" in:title" --json title --jq ".[] | select(.title == \"${TITLE}\") | .title")
           if [ -n "$EXISTING" ]; then
             echo "Issue already exists: $TITLE"
             exit 0
@@ -73,16 +82,17 @@ jobs:
             --title "$TITLE" \
             --assignee "saikumargudelly" \
             --body "$(cat <<EOF
-          A new Oracle Field Service release (**${NEXT_VERSION}**) has been detected.
+          A new Oracle Field Service (OFSC) REST API specification has been published.
 
-          - **Quarterly Readiness URL:** ${{ steps.version.outputs.readiness_url }}
+          - **Detected API Spec Version:** \`${REMOTE_VERSION}\` (previous: \`${LOCAL_VERSION}\`)
+          - **Swagger Spec:** ${{ steps.version.outputs.swagger_url }}
           - **OFSC API Change History:** ${{ steps.version.outputs.change_history_url }}
           - **Previous Tag:** \`${{ steps.version.outputs.latest_tag }}\`
 
           ### Release Checklist
-          - [ ] Scrape ${NEXT_VERSION} REST API documentation / Swagger spec
-          - [ ] Diff against previous baseline and generate \`CHANGELOG_${NEXT_VERSION}.md\`
-          - [ ] Review and update \`ofsc.postman_collection.json\`, \`ofsc.postman_environment.json\`, and \`README.md\`
+          - [ ] Download and diff \`swagger.json\` (\`${REMOTE_VERSION}\`) against previous baseline
+          - [ ] Generate \`CHANGELOG_${NEXT_VERSION}.md\`
+          - [ ] Review and update \`ofsc.postman_collection.json\`, \`ofsc.postman_environment.json\`, \`docs/index.html\`, and \`README.md\`
           - [ ] Validate all \`.json\` files with \`jq empty\`
           - [ ] Tag and push \`v${NEXT_VERSION}\` to trigger automated release
           EOF
